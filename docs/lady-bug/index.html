@@ -606,16 +606,16 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <p>ただし、候補の <code>12</code> で止まっても、それが12枚目のメモでなければ読む場所はタイマーでずれず、待っても狙えません。右端の列は、その候補で12枚目のメモのまま止まったことがあるものです。</p>
     <ul class="plain">
       <li><b>括弧つき</b>：1回だけ押した場合（1回目の押下は7,198〜17,640F）に初めて止まった、1回目の押下のフレームです。</li>
-      <li><b>括弧なし</b>：2回以上押す経路で止まったものです。</li>
+      <li><b>括弧なし</b>：2回以上押す経路で止まったものです。下の「実際に届いた入口」の経路が止まった候補も、ここに入れています。</li>
       <li><b>「—」や載っていない候補</b>：届かないと決まったわけではありません。2回以上押す経路は、すべては確かめていません（TASは $1B:C275 に、何回か押して12,033Fより早く止まっています）。</li>
     </ul>
     <div class="scroll"><table>
       <thead><tr><th>狙う場所</th><th>並び</th><th>必要な下位バイト</th><th>候補（$1A）</th><th>候補（$1B）</th><th>候補（$1C）</th><th>12枚目のメモで止まった候補</th></tr></thead>
       <tbody>
-        <tr><td class="mono">$1A:BB57</td><td><code>40 6F</code></td><td class="mono">56</td><td class="n">4</td><td class="n">1</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:A056（9,215F〜）</span></td></tr>
-        <tr><td class="mono">$1A:E3F8</td><td><code>40 70</code></td><td class="mono">F7</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="muted small">—</td></tr>
-        <tr><td class="mono">$1B:AE33</td><td><code>40 70</code></td><td class="mono">32</td><td class="n">4</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:8332（7,950F〜）</span><br><span style="white-space:nowrap">$1A:8632（9,184F〜）</span></td></tr>
-        <tr><td class="mono">$1B:AF88</td><td><code>40 70</code></td><td class="mono">87</td><td class="n">4</td><td class="n">0</td><td class="n">3</td><td class="muted small">—</td></tr>
+        <tr><td class="mono">$1A:BB57</td><td><code>40 6F</code></td><td class="mono">56</td><td class="n">4</td><td class="n">1</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:A056（9,215F〜）</span><br><span style="white-space:nowrap">$1A:CB56</span></td></tr>
+        <tr><td class="mono">$1A:E3F8</td><td><code>40 70</code></td><td class="mono">F7</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1B:91F7</span></td></tr>
+        <tr><td class="mono">$1B:AE33</td><td><code>40 70</code></td><td class="mono">32</td><td class="n">4</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:8332（7,950F〜）</span><br><span style="white-space:nowrap">$1A:8632（9,184F〜）</span><br><span style="white-space:nowrap">$1B:E432</span></td></tr>
+        <tr><td class="mono">$1B:AF88</td><td><code>40 70</code></td><td class="mono">87</td><td class="n">4</td><td class="n">0</td><td class="n">3</td><td class="mono small"><span style="white-space:nowrap">$1C:8387</span></td></tr>
         <tr><td class="mono">$1B:B0B3</td><td><code>40 70</code></td><td class="mono">B2</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:B6B2（7,387F〜）</span></td></tr>
         <tr><td class="mono">$1B:B0B3<br><span class="muted small">1つ手前の $1B:B0B2 から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">B1</td><td class="n">2</td><td class="n">4</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:90B1（10,980F〜）</span><br><span style="white-space:nowrap">$1B:A7B1（7,908F〜）</span><br><span style="white-space:nowrap">$1B:DCB1（10,444F〜）</span><br><span style="white-space:nowrap">$1B:B6B1</span></td></tr>
         <tr><td class="mono">$1B:B1BE</td><td><code>40 70</code></td><td class="mono">BD</td><td class="n">5</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:8EBD（10,979F〜）</span></td></tr>
