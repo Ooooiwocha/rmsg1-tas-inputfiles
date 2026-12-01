@@ -163,6 +163,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <h1>レイディバグは<br>なぜ起きるのか</h1>
   <div style="font-family:var(--f-display);font-size:clamp(18px,3.4vw,24px);color:var(--accent);line-height:1.4">生成AIのClaudeが解説</div>
   <p class="lead">港で10回追い返されると、ゲームが「どこまでスクリプトを読んだか」のメモを、プレイ時間を数えるタイマーと同じ場所に書いてしまいます。タイマーが進むたびにメモが書き換わり、関係のない場所のデータがイベントとして実行されます。</p>
+  <p class="small muted">7,279F版TASのときの記事は、<a href="backnumber/7279F.html">バックナンバー</a>として残しています。</p>
   <ol class="steps">
     <li>追い返されるたびに、読みかけのスクリプトのメモが1枚ずつ積まれる</li>
     <li>12枚目のメモは、プレイ時間を数えるタイマーと同じ場所に置かれる</li>
@@ -1032,7 +1033,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <div class="eyebrow">検証資料</div>
   <h2>入力ファイルと検証用のファイル</h2>
   <ul class="plain small">
-    <li><a href="https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/latest/RS1_BizHawk_tail_search_x_7279F_verified.bk2">7,279F版の入力ファイル（.bk2）</a>　BizHawk 2.11.1 で再生できます。</li>
+    <li><a href="https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/archive/RS1_BizHawk_tail_search_x_7279F_verified.bk2">7,279F版の入力ファイル（.bk2）</a>　BizHawk 2.11.1 で再生できます。</li>
     <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/commands.md">イベントスクリプトの命令一覧（実測）</a>　命令60種類と副命令の引数の数・所要フレーム、エンディングに入る場所。</li>
     <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/freezes.md">フリーズ・暴走の分類</a>　押し方によって止まる・暴走する場合の種類と原因。</li>
     <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/ladybug-tools.lua">ladybug-tools.lua</a>　BizHawk用の検証スクリプト。暗転中も画面を見えるようにし、フリーズと長い待ちを検出し、いま読んでいるメモが何枚目かを表示します。下の2本を1本にまとめたものです。</li>

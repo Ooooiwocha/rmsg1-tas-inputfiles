@@ -1,0 +1,1243 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="ロマンシング サ・ガ（SFC・日本版）のレイディバグの仕組みを、図と表で解説。12枚目のメモがタイマーと重なり、1フレームごとに読む場所が256バイトずれる。ROMとエミュレーターで確かめた内容です。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="レイディバグはなぜ起きるのか 生成AIのClaudeが解説">
+<meta property="og:description" content="ロマンシング サ・ガ（SFC・日本版）のレイディバグの仕組みを、図と表で解説。12枚目のメモがタイマーと重なり、1フレームごとに読む場所が256バイトずれる。ROMとエミュレーターで確かめた内容です。">
+<meta property="og:url" content="https://ooooiwocha.github.io/rmsg1-tas-inputfiles/lady-bug/backnumber/7279F.html">
+<meta property="og:image" content="https://ooooiwocha.github.io/rmsg1-tas-inputfiles/lady-bug/img/ogp3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="レイディバグはなぜ起きるのか 生成AIのClaudeが解説">
+<meta name="twitter:description" content="ロマンシング サ・ガ（SFC・日本版）のレイディバグの仕組みを、図と表で解説。12枚目のメモがタイマーと重なり、1フレームごとに読む場所が256バイトずれる。ROMとエミュレーターで確かめた内容です。">
+<meta name="twitter:image" content="https://ooooiwocha.github.io/rmsg1-tas-inputfiles/lady-bug/img/ogp3.png">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>レイディバグはなぜ起きるのか（7,279F版のバックナンバー）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Mono:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+a{color:var(--accent);text-underline-offset:3px}
+/* layout: one reading column; each chapter = short text + one figure. Figures use the game's own vocabulary: hex bytes, a stack of records, a tape of 256-byte pages */
+:root{
+  --bg:#f2f4f9; --surface:#ffffff; --ink:#1b2140; --muted:#5a6282; --line:#d3d9e8;
+  --accent:#0d7c84; --win:#d3f1f2; --hot:#c22f4b; --count:#a86200; --bank2:#5548c8; --ok:#2c7a4b; --screen:#0b0d1a;
+  --f-display:"DotGothic16","Zen Kaku Gothic New",sans-serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#11142a; --surface:#1a1f40; --ink:#e9ecf8; --muted:#9ea6c8; --line:#2f3663;
+  --accent:#62d2d8; --win:#173b46; --hot:#ff6f88; --count:#f3b84a; --bank2:#aaa1ff; --ok:#6fd096; --screen:#05060d; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#11142a; --surface:#1a1f40; --ink:#e9ecf8; --muted:#9ea6c8; --line:#2f3663;
+  --accent:#62d2d8; --win:#173b46; --hot:#ff6f88; --count:#f3b84a; --bank2:#aaa1ff; --ok:#6fd096; --screen:#05060d; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.85;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 72px}
+main{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(30px,6vw,46px);line-height:1.25;margin:0;text-wrap:balance;letter-spacing:.02em}
+h2{font-family:var(--f-display);font-weight:400;font-size:clamp(22px,4vw,28px);line-height:1.4;margin:0;text-wrap:balance}
+h3{font-size:16px;margin:0;font-weight:700}
+p{margin:0;max-width:38em}
+section{display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}
+.lead{font-size:18px}
+.muted{color:var(--muted)} .small{font-size:13.5px;line-height:1.7}
+code,.mono{font-family:var(--f-mono);font-size:.92em}
+code{background:var(--win);padding:.05em .35em;border-radius:3px;white-space:nowrap}
+b.hot{color:var(--hot)} b.cnt{color:var(--count)}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.fig figcaption,.cap{font-size:13.5px;color:var(--muted);line-height:1.7}
+figure{margin:0}
+.scroll{overflow-x:auto}
+svg{display:block;max-width:100%;height:auto}
+svg text{font-family:var(--f-mono);fill:var(--ink)}
+.shot{image-rendering:pixelated;width:100%;max-width:512px;aspect-ratio:256/224;background:var(--screen);border-radius:4px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.row>*{flex:1 1 280px;min-width:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;font-size:14px;padding:6px 14px;border-radius:4px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+button.primary{background:var(--accent);color:var(--bg)}
+button:focus-visible{outline:2px solid var(--count);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+/* summary strip */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;counter-reset:s}
+.steps li{list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;font-size:14.5px;line-height:1.65;counter-increment:s}
+.steps li::before{content:counter(s);font-family:var(--f-display);font-size:22px;color:var(--accent);display:block;line-height:1.2}
+ol.steps{margin:0;padding:0}
+/* bytes */
+.bytes{display:flex;flex-wrap:wrap;gap:6px 4px;font-family:var(--f-mono);font-size:13px}
+.by{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.by i{font-style:normal;padding:3px 7px;border-radius:3px;border:1px solid var(--line);background:var(--bg);white-space:nowrap}
+.by small{font-family:var(--f-body);font-size:11px;color:var(--muted);white-space:nowrap}
+.by.cmd i{border-color:var(--accent);color:var(--accent)} .by.txt i{background:var(--win);border-color:transparent}
+.by.call i{border-color:var(--bank2);color:var(--bank2)} .by.bad i{border-color:var(--hot);color:var(--hot);font-weight:600}
+/* stack widget */
+.stackwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:560px){.stackwrap{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column-reverse;gap:3px}
+.slot{display:flex;gap:8px;align-items:center;font-family:var(--f-mono);font-size:12.5px;border:1px dashed var(--line);border-radius:3px;padding:3px 8px;min-height:27px;color:var(--muted)}
+.slot span:first-child{width:4em;flex:none;white-space:nowrap}
+.slot .ad{flex:none;width:3.4em;font-size:11.5px;color:var(--muted)}
+.slot.s11 .ad{color:inherit}
+.slot .wk{flex:none;margin-left:auto;font-size:11px;color:var(--count);border:1px solid var(--count);border-radius:3px;padding:0 5px;white-space:nowrap;background:var(--bg)}
+.slot.on{border-style:solid;border-color:var(--accent);color:var(--ink);background:var(--win)}
+.slot.top{border-color:var(--bank2)}
+.slot.s11{border-color:var(--count);color:var(--count)}
+.slot.s11.on{background:var(--hot);border-color:var(--hot);color:#fff}
+.say{background:var(--win);border-radius:14px;padding:10px 14px;font-size:14.5px;line-height:1.7;min-height:5.2em}
+/* tape widget */
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;font-family:var(--f-mono);font-size:13px}
+.readout div{border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.readout b{display:block;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.readout small{font-family:var(--f-body);color:var(--muted);font-size:12px}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:500}
+td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.pick{cursor:pointer} tr.pick.sel td{background:var(--win)}
+.tag{font-family:var(--f-mono);font-size:12px;padding:1px 6px;border-radius:3px;border:1px solid currentColor;white-space:nowrap}
+.tag.a{color:var(--accent)} .tag.x{color:var(--hot)} .tag.auto{color:var(--muted)}
+/* bars */
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px}
+.bar .track{height:18px;background:var(--bg);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent)}
+.bar .lab{grid-column:1/-1;margin-bottom:-6px}
+.stackbar{display:flex;height:26px;border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.stackbar div{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.gallery figure{display:flex;flex-direction:column;gap:6px}
+.gallery figcaption{font-size:13px;line-height:1.6;color:var(--muted)}
+.gallery figcaption b{color:var(--ink);font-weight:700}
+ul.plain{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;max-width:38em}
+/* quiz */
+.quiz{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;counter-reset:q}
+.quiz li{list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;counter-increment:q}
+.quiz .st{font-size:15.5px;line-height:1.75}
+.quiz .st::before{content:"Q" counter(q) " ";font-family:var(--f-display);color:var(--accent);margin-right:4px}
+.quiz .ox button{min-width:64px;font-size:18px;line-height:1.2;padding:6px 0}
+.quiz .ox button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.quiz .ans{font-size:14px;line-height:1.75;border-left:3px solid var(--line);padding-left:12px}
+.quiz .ans b.v{font-family:var(--f-display);font-size:17px;margin-right:6px}
+.quiz li.ok .ans{border-color:var(--ok)} .quiz li.ok .ans b.v{color:var(--ok)}
+.quiz li.ng .ans{border-color:var(--hot)} .quiz li.ng .ans b.v{color:var(--hot)}
+.quiz details{margin-top:8px}
+.quiz summary{cursor:pointer;color:var(--accent);font-size:13.5px;width:fit-content}
+.quiz details>div{margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;line-height:1.75}
+.quiz details ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:6px}
+.quiz details ol li{background:none;border:0;border-radius:0;padding:0;display:list-item;list-style:decimal;counter-increment:none}
+.quiz details p{max-width:none}
+.why{font-size:13px;line-height:1.65;color:var(--count);border-left:3px solid var(--count);padding-left:8px;margin-bottom:6px}
+.why code{background:none;padding:0;color:inherit}
+details.aside{background:var(--surface);border:1px dashed var(--line);border-radius:6px;padding:12px 16px}
+details.aside summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:15px}
+details.aside>div{margin-top:12px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.8}
+details.aside p,details.aside ul{max-width:none}
+.column{background:var(--surface);border:2px solid var(--accent);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.85}
+.column h3{margin:0;color:var(--accent);font-size:17px}
+.column .ctag{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.column p,.column ol,.column ul{max-width:none;margin:0}
+.column ol,.column ul{padding-left:1.4em;display:flex;flex-direction:column;gap:6px}
+table.path td.rd{background:var(--win)}
+table.path td.sk{text-decoration:line-through;color:var(--muted)}
+table.path td.un{opacity:.45}
+table.path .late{color:var(--hot);font-weight:600;outline:1.5px solid var(--hot);outline-offset:1px;border-radius:2px;padding:0 2px}
+.score{font-family:var(--f-mono);font-size:14px;color:var(--muted)}
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+
+<main>
+<div style="border:2px solid var(--accent);border-radius:10px;padding:12px 16px;margin:0 0 20px">
+  <b>この記事は7,279F版TASのときのバックナンバーです。</b><br>
+  フレーム番号や経路は、すべて7,279F版の入力ファイルのものです。最新の7,262F版にもとづく記事は<a href="../">こちら</a>です。
+</div>
+<header style="display:flex;flex-direction:column;gap:16px">
+  <div class="eyebrow">ロマンシング サ・ガ（SFC・日本版）</div>
+  <h1>レイディバグは<br>なぜ起きるのか</h1>
+  <div style="font-family:var(--f-display);font-size:clamp(18px,3.4vw,24px);color:var(--accent);line-height:1.4">生成AIのClaudeが解説</div>
+  <p class="lead">港で10回追い返されると、ゲームが「どこまでスクリプトを読んだか」のメモを、プレイ時間を数えるタイマーと同じ場所に書いてしまいます。タイマーが進むたびにメモが書き換わり、関係のない場所のデータがイベントとして実行されます。</p>
+  <ol class="steps">
+    <li>追い返されるたびに、読みかけのスクリプトのメモが1枚ずつ積まれる</li>
+    <li>12枚目のメモは、プレイ時間を数えるタイマーと同じ場所に置かれる</li>
+    <li>タイマーが1フレーム進むごとに、読む場所が256バイト手前へずれる</li>
+    <li>押すタイミング次第で、戦闘もマップ移動もエンディングも起きる</li>
+  </ol>
+</header>
+
+<section class="part" style="border-top:3px solid var(--accent);padding-top:18px">
+  <div class="eyebrow">第I部</div>
+  <h2 style="font-size:clamp(26px,5vw,36px)">バグが起きるしくみ</h2>
+  <p class="small muted">1〜6章。ここまで読めば、レイディバグがなぜ起きるかが分かります。</p>
+</section>
+
+<section>
+  <div class="eyebrow">1 ／ スクリプト</div>
+  <h2>イベントは「スクリプト」を1バイトずつ読んで進む</h2>
+  <p>セリフも、マップ移動も、戦闘の開始も、ROMに書かれた「スクリプト」というバイト列で指示されています。スクリプトとは、処理の手順を、命令と文字の並びで書いたデータのことです。セリフの文章だけでなく、ゲームを進める指示そのものが書かれています。ゲームはスクリプトを先頭から1バイトずつ読み、文字なら表示し、命令なら実行します。</p>
+  <div class="row">
+    <figure class="fig">
+      <h3>港で追い返されるときに読まれるスクリプト（番号0x2E8）</h3>
+      <div class="bytes">
+        <span class="by cmd"><i>08 3F</i><small>港のマップへ</small></span>
+        <span class="by txt"><i>ここは だめだ！</i><small>文字</small></span>
+        <span class="by cmd"><i>12</i><small>ボタン待ち</small></span>
+        <span class="by txt"><i>ゴドンゴにまわろう</i><small>文字</small></span>
+        <span class="by cmd"><i>12</i><small>ボタン待ち</small></span>
+        <span class="by call"><i>1B 01 73</i><small>スクリプト0x173を呼ぶ</small></span>
+        <span class="by cmd"><i>40 4B</i><small>メモを全部捨てて終了</small></span>
+      </div>
+      <figcaption>一部の命令は省略しています。最後の2つが、この後の話の主役です。メモリやROMの中の位置を表す番号を「アドレス」または「番地」といいます。スクリプトの番号、番地、バイトの値はすべて16進数で、番号には 0x を付けています（0x173 は10進数の371）。</figcaption>
+    </figure>
+  </div>
+  <figure class="fig">
+    <h3>スクリプトを実行しているのは、CPUではなくゲームのプログラム</h3>
+    <p class="small">スクリプトの命令は、開発者がこのゲームのために決めた独自のものです。スーパーファミコンのCPUはスクリプトの命令を知らず、スクリプトはCPUから見ればただのデータです。ゲームのプログラムの中に「スクリプトを1バイト読み、その値に応じた処理へ進む」という繰り返しがあり、それがスクリプトを解釈しています。（このような仕組みを「インタープリター」、解釈される命令の列を「バイトコード」といいます。）</p>
+    <div class="scroll"><table>
+      <thead><tr><th>バイトの値</th><th>扱い</th><th>例</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">00〜03</td><td>ジャンプ命令（5章で説明）</td><td class="mono">02 E8</td></tr>
+        <tr><td class="mono">04〜0F</td><td>マップ移動や戦闘など、フィールド側の処理を呼ぶ</td><td class="mono">08 3F</td></tr>
+        <tr><td class="mono">10〜4B</td><td>命令。種類ごとに、続けて読む引数の数が決まっている</td><td><span class="mono">12</span>（ボタン待ち、1バイト）、<span class="mono">1B 01 73</span>（スクリプトを呼ぶ、3バイト）、<span class="mono">47 18 D8 FF</span>（メモリに書く、4バイト）</td></tr>
+        <tr><td class="mono">4C〜FF</td><td>文字。1バイトで1文字（漢字は <span class="mono">3F</span> を前に付けて2バイト）</td><td><span class="mono">93</span>（こ）、<span class="mono">A3</span>（は）</td></tr>
+      </tbody>
+    </table></div>
+    <figcaption>命令の長さは1バイトから9バイトまであります。</figcaption>
+  </figure>
+  <p>TASの経路では、レイディバグで狂うのは「どこをスクリプトとして読むか」だけで、CPUも、スクリプトを解釈するプログラムも、エンディングまで正常に動いています。ただし押し方によっては、でたらめな命令から不正な番地へのジャンプやスタックの破壊に進み、CPUがプログラムのある場所（ROM）ではなくRAMの中を命令として実行し続ける状態になることもあります（以下、本記事ではこれを<b>暴走</b>と呼ぶことにします。詳しくは10章「処理スクリプトと暴走」）。暴走すると、でたらめな書き込みでメモリが次々に壊れていきます。メモの上書きのように、CPUが正常に動いたまま値が書き換わるのとは別のものです。</p>
+</section>
+
+<section>
+  <div class="eyebrow">2 ／ 入れ子</div>
+  <h2>追い返されるたびに、メモが1枚たまる</h2>
+  <p>ゲームは、いま読んでいるスクリプトの「読む場所」を、1枚のメモに書いて持っています。1バイト読むたびにこのメモを見て、読んだら1つ進めて書き戻します。</p>
+  <p>スクリプトの途中で別のスクリプトを呼ぶと、新しいメモを1枚上に積み、そちらを使って読み進めます。下のメモは「呼んだところ」で止まったまま残り、呼んだスクリプトが終わると上のメモを捨てて、下のメモの続きに戻ります。つまり、いちばん上のメモがいつも「いま読んでいる場所」です（バグ中はこれが成り立たなくなります。「補足 ／ メモの裏側」で説明します）。（このように、あとから積んだものを先に取り出す記録方式を「スタック」といいます。）</p>
+  <p>追い返しでは、スクリプト0x2E8が「船で去る」スクリプト0x173を呼びます。ところがスクリプト0x173が終わる前に次の港に着き、次の港のイベントが始まってしまいます。スクリプト0x173は戻らず、スクリプト0x2E8の最後にある「メモを全部捨てる」命令は実行されません。</p>
+  <figure class="fig">
+    <div class="stackwrap">
+      <div>
+        <div class="stack" id="stack"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="say" id="stackSay"></div>
+        <div class="btns">
+          <button class="primary" id="btnPush">追い返される</button>
+          <button id="btnReset">最初から</button>
+          <span class="mono small muted" id="stackCount"></span>
+        </div>
+        <p class="small muted">メモは1枚8バイトで、メモリの <span class="mono">$129C</span> から順に並びます。各段の横の番地が、そのメモの先頭です。メモは1枚目から数えています。ゲーム内部で入れ子の深さを表す変数（<span class="mono">$129B</span>）は0から数えるので、12枚目のときの値は11です。12枚目は <span class="mono">$12F4</span> からで、その2・3バイト目（<span class="mono">$12F5</span>・<span class="mono">$12F6</span>）がタイマーと重なります。置ける枚数に上限の確認はありません。<b class="cnt">「作業用と共用」</b>の印がある7〜11枚目の場所は、命令を処理するプログラムが計算の途中の値を一時的に置く場所でもあります。普段はメモが7枚も積まれないので、ぶつかりません（くわしくは「補足 ／ メモの裏側」）。</p>
+      </div>
+    </div>
+    <figcaption>「追い返される」を押すと、1回ぶん進みます。実際の記録でも、10回目のあとは1〜10枚目がすべてスクリプト0x2E8の「捨てる命令の直前」を指していました。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="eyebrow">3 ／ 重なり</div>
+  <h2>12枚目のメモは、タイマーの上に書かれる</h2>
+  <p>メモは1枚8バイトで、中身は「読む場所の下位バイト・上位バイト・バンク（ROMの区画）」の3バイトと、スクリプトの終了位置2バイトです。残り3バイトは使われません。12枚目のメモは、積まれたあと「いま読んでいる場所」として使われ続け、バグ中の読み取りはすべてこのメモを見て行われます。その12枚目が置かれる場所は、もともとプレイ時間を数えるタイマーの場所でした。</p>
+  <figure class="fig">
+    <div class="scroll">
+    <svg viewBox="0 0 720 262" width="720" role="img" aria-label="12枚目のメモとタイマーが同じメモリに重なっている図">
+      <text x="0" y="14" font-size="12" fill="var(--muted)">メモリの番地</text>
+      <g font-size="12" text-anchor="middle">
+        <text x="150" y="14">$12F4</text><text x="290" y="14">$12F5</text><text x="430" y="14">$12F6</text><text x="570" y="14">$12F7〜</text>
+      </g>
+      <text x="0" y="58" font-size="12">12枚目のメモ</text>
+      <g stroke="var(--accent)" fill="var(--win)"><rect x="90" y="34" width="120" height="40" rx="3"/><rect x="230" y="34" width="120" height="40" rx="3"/><rect x="370" y="34" width="120" height="40" rx="3"/><rect x="510" y="34" width="200" height="40" rx="3"/></g>
+      <g font-size="12.5" text-anchor="middle" style="font-family:var(--f-body)">
+        <text x="150" y="59">読む場所・下位</text><text x="290" y="59">読む場所・上位</text><text x="430" y="59">バンク</text><text x="610" y="59">終了位置2バイト＋未使用3バイト</text>
+      </g>
+      <text x="0" y="128" font-size="12">本来の用途</text>
+      <g stroke="var(--line)" fill="var(--bg)"><rect x="90" y="104" width="120" height="40" rx="3"/><rect x="510" y="104" width="200" height="40" rx="3"/></g>
+      <rect x="230" y="104" width="260" height="40" rx="3" fill="none" stroke="var(--count)" stroke-width="2"/>
+      <g font-size="12.5" text-anchor="middle" style="font-family:var(--f-body)">
+        <text x="150" y="129" fill="var(--muted)">用途不明の変数</text><text x="360" y="129" fill="var(--count)">タイマー（毎フレーム −1）</text><text x="610" y="129" fill="var(--muted)">メニュー操作用の変数など</text>
+      </g>
+      <g stroke="var(--hot)" stroke-width="2" fill="none"><path d="M290 76v26M430 76v26"/></g>
+      <text x="360" y="172" font-size="12.5" text-anchor="middle" fill="var(--hot)" style="font-family:var(--f-body)">同じ2バイトを、2つの仕組みが別の意味で使う</text>
+      <line x1="0" x2="720" y1="188" y2="188" stroke="var(--line)"/>
+      <text x="0" y="214" font-size="12">直前の値</text>
+      <g font-size="14" text-anchor="middle" fill="var(--muted)"><text x="150" y="214" fill="var(--muted)">00</text><text x="290" y="214" fill="var(--count)">9B</text><text x="430" y="214" fill="var(--count)">01</text><text x="610" y="214" fill="var(--muted)">00 00 00 00 00</text></g>
+      <text x="0" y="246" font-size="12">書かれる値</text>
+      <g font-size="14" text-anchor="middle" font-weight="600"><text x="150" y="246" fill="var(--hot)">48 ※</text><text x="290" y="246" fill="var(--hot)">FF</text><text x="430" y="246" fill="var(--hot)">1A</text><text x="610" y="246"><tspan fill="var(--hot)">B0 FF</tspan><tspan fill="var(--muted)" font-weight="400"> 00 00 00</tspan></text></g>
+    </svg>
+    </div>
+    <figcaption>下の2行は、7,195Fにスクリプト0x194（$1A:FF48〜FFB0）が呼ばれたときの実際の値です。</figcaption>
+  </figure>
+  <ul class="plain">
+    <li><b class="hot">下位バイトの48は、書かれた直後だけの値です。</b>スクリプト0x194は同じフレームのうちに読む場所が54バイト（48→7E）進むので、7,195Fが終わった時点では7Eになっています（5章の $1A:FF7E）。</li>
+    <li>タイマーは0x019Bから0x1AFFに書き換わり、次の1分が経つまでの残りが、約7秒から約1分55秒に変わります。</li>
+    <li>タイマーは画面が1回更新されるたびに1減り、1の次は3,600（1分ぶん）に戻ります。減らして「0になったらその場で3,600を入れ直す」作りなので、0のまま残ることはありません。</li>
+    <li>下位バイトの <span class="mono">$12F4</span> だけは重なっていないので、動きません。</li>
+  </ul>
+</section>
+
+<section>
+  <div class="eyebrow">4 ／ ずれ</div>
+  <h2>タイマーが進むと、読む場所が256バイトずつ手前へ飛ぶ</h2>
+  <p>上位バイトが1減ると、読む場所は256バイト手前に移ります。ボタン待ちで止まっている間もタイマーは進むので、<b>何フレーム目に押すか</b>で、次に読まれる場所が変わります。</p>
+  <figure class="fig">
+    <div class="readout">
+      <div><small>発火からのフレーム</small><b id="tF">3（TASでは7,198F）</b></div>
+      <div><small>タイマー</small><b id="tC" style="color:var(--count)">0x1AB9</b></div>
+      <div><small>いま押すと読み始める場所</small><b id="tA" style="color:var(--hot)">$1A:B818</b></div>
+    </div>
+    <div class="scroll"><svg id="tape" viewBox="0 0 720 96" width="720" role="img" aria-label="ROMを256バイトごとの区画に分け、読む場所が左へ移る図"></svg></div>
+    <div class="btns">
+      <button class="primary" id="tPlay">再生</button><button id="tStep">1フレーム進める</button><button id="tReset">戻す</button>
+    </div>
+    <figcaption>四角1つが256バイト。赤い印が「いま押したら読み始める場所」です。区画の中での位置（下位バイト）は変わらず、区画だけが1つずつ左へ移ります。</figcaption>
+  </figure>
+  <figure class="fig">
+    <h3>待ち続けたときに読む場所（押すフレームごと）</h3>
+    <p class="small">フレームは、バグの発火（12枚目のメモが書き換わるフレーム）を0として数えています。TASの前半が縮んでも、発火した時点のゲームの状態が同じなら、発火からのフレーム数で見れば同じ関係が成り立ちます（前半を変えると、音楽の再生位置や音のCPUのずれ、17フレームで一周するフィールド処理のカウンタ（$181C）など、発火時点の状態が変わることがあります。6章のとおり、これらはバグ中の行き先を変えうるので、前半を変えたときは発火時点の状態がそろっているかを確かめる必要があります）。かっこ内は、いまのTASでのフレーム番号です。</p>
+    <div class="readout">
+      <div><small>押すフレーム（発火から）</small><b id="sF">5</b><small id="sFt" style="display:block;margin-top:2px">（TASでは7,200F）</small></div>
+      <div><small>タイマー</small><b id="sC" style="color:var(--count)">0x1AB6</b></div>
+      <div><small>補正</small><b id="sN" style="font-size:14px;line-height:1.5;font-family:var(--f-body)">なし</b></div>
+      <div><small>点Pの読み始める場所</small><b id="sA" style="color:var(--hot)">$1A:B618</b></div>
+    </div>
+    <div class="scroll"><svg id="saw" viewBox="0 0 720 250" width="720" role="img" aria-label="押すフレームと読み始める場所の関係。128フレームごとにバンクが切り替わるのこぎり形"></svg></div>
+    <div class="legend"><span style="--c:var(--accent)">補正なし（タイマーの上位バイトがそのままバンクになる）</span><span style="--c:var(--bank2)">補正あり（バンク＋1、上位＋80）</span></div>
+    <div class="btns">
+      <button class="primary" id="sawPlay">止める</button>
+      <input type="range" id="sawRange" min="2" max="899" value="2" aria-label="押すフレーム" style="flex:1 1 200px;min-width:0;accent-color:var(--accent)">
+    </div>
+    <figcaption>赤い点Pが、そのフレームにボタンを押したときの読み始める場所です。タイマーは1フレームに1ずつ減り、点Pは右下へ進みます。ROMは各バンクの上半分（8000〜FFFF）にしかないので、タイマーの下位バイトが80を下回ると補正が働き、点Pは「次のバンクの上半分」へ跳びます。そのため、バンクは 1A → 1B → 19 → 1A → 18 … と行きつ戻りつします。つまみを動かすと、好きなフレームで止めて確かめられます。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="eyebrow">5 ／ 最初の1歩</div>
+  <h2>最初の誤動作は、ボタンを押す前に起きている</h2>
+  <p>バグが始まるのは、10回目の追い返しでスクリプト0x173が4番目の命令を実行した瞬間です。スクリプト0x173は6つの命令でできていて、1〜9回目と10回目では、問題の起きる場所が違います。</p>
+  <figure class="fig">
+    <h3>ここまでの流れ（5章の要点）</h3>
+    <ol class="steps">
+      <li>10回目の追い返しで、スクリプト0x194が12枚目のメモとして呼ばれる（タイマーと重なる）</li>
+      <li>0x194の最後にある <code>00 FF</code>（スクリプト0xFFへジャンプ＝終了）を読み始める</li>
+      <li>ジャンプ命令は1バイト目と2バイト目の間に2フレームかかり、その間にタイマーが2進む</li>
+      <li>2バイト目は512バイト手前から読まれ、そこにあった値は <code>8F</code>。<code>00 8F</code> として読まれる</li>
+      <li>本来とは無関係なスクリプト0x8Fが始まり、ボタン待ちで止まる</li>
+    </ol>
+  </figure>
+  <figure class="fig">
+    <h3>スクリプト0x173の中身（$1A:FA42〜、17バイト）</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>順</th><th>バイト列</th><th>内容</th><th>1〜9回目</th><th>10回目</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td class="mono" style="white-space:nowrap">0F F1</td><td>フィールド側の処理を呼ぶ（未解読）</td><td>実行</td><td>実行</td></tr>
+        <tr><td class="n">2</td><td class="mono" style="white-space:nowrap">47 18 D8 FF</td><td>番地$18D8にFFを書く</td><td>実行</td><td>実行</td></tr>
+        <tr><td class="n">3</td><td class="mono" style="white-space:nowrap">47 18 DA FF</td><td>番地$18DAにFFを書く</td><td>実行</td><td>実行</td></tr>
+        <tr><td class="n">4</td><td class="mono" style="white-space:nowrap">1B 01 94</td><td>スクリプト0x194を呼ぶ（メモを1枚積む）</td><td>呼んで、すぐ戻る</td><td><b class="hot">12枚目のメモがタイマーの上に書かれる。ここでバグ発火</b></td></tr>
+        <tr><td class="n">5</td><td class="mono" style="white-space:nowrap">1E 14</td><td>演出0x14（約140フレーム）</td><td>実行</td><td class="muted">実行されない</td></tr>
+        <tr><td class="n">6</td><td class="mono" style="white-space:nowrap">1E 11</td><td>演出0x11</td><td><b class="cnt">途中で次の港のイベントが始まり、戻らない。メモが1枚残る</b></td><td class="muted">実行されない</td></tr>
+      </tbody>
+    </table></div>
+    <figcaption>1〜9回目は6番目の命令でメモが1枚ずつ残り、10回目は4番目の命令で12枚目に達します。10回目の追い返しでは、セリフのあと世界地図が出る前に、もうバグが始まっています。</figcaption>
+  </figure>
+  <p class="small muted">スクリプト0x194の中身（主人公ごとのブロック、条件判定 <code>28 a b</code> の読み方、4番目のブロックのアドレス）は付録Aにまとめました。</p>
+  <p>ここから先は「ジャンプ命令」（プログラムでいうgoto）が何度も出てきます。バグの動きを左右する命令なので、先に説明します。</p>
+  <figure class="fig">
+    <h3>ジャンプ命令とは</h3>
+    <p class="small">いま読んでいるスクリプトをやめて、別のスクリプトの先頭から読み始める命令です。表示するセリフを差し替える命令ではなく、読む場所を移すだけです。2バイトでできています。</p>
+    <div class="bytes">
+      <span class="by cmd"><i>00〜03</i><small>1バイト目</small></span>
+      <span class="by"><i>00〜FF</i><small>2バイト目</small></span>
+      <span class="by txt"><i>スクリプト番号 ＝ 1バイト目 × 256 ＋ 2バイト目</i><small>0x000〜0x3FF の1,024通り</small></span>
+    </div>
+    <ul class="plain small">
+      <li><b>書き換わるもの</b>　いまのメモの「読む場所」3バイト（下位・上位・バンク）と「終了位置」2バイトです。新しい値は、ROMの $1C:A620 から並んでいるスクリプトの一覧表を、スクリプト番号で引いて決まります。</li>
+      <li><b>順番とかかる時間</b>　1バイト目を読む → 画面の更新を2フレーム待つ → 2バイト目を読む → メモを書き換える → 新しいスクリプトを読み始める、の順です。メモを書き換えるのは、2バイト目を読んだあとです。</li>
+    </ul>
+    <p class="small muted">ジャンプと呼び出し（<code>1B</code>）の違い、本来の使われ方、ジャンプ先の実例の表は付録Aにあります。</p>
+    <h3>バグ中にジャンプ命令が特別な働きをする理由</h3>
+    <ul class="plain small">
+      <li><b>2バイト目を、別の場所から読む</b>　1バイト目と2バイト目の間に2フレームたつので、12枚目のメモでは読む場所が512バイト手前にずれます（ずれた先がバンクの下半分に入る場合は補正がかかり、次のバンクの上半分になります）。2バイト目は、スクリプトに書かれた値ではなく、ずれた先にたまたまあった値になります。行き先のスクリプト番号が、押すタイミングで変わるということです。</li>
+      <li><b>読む場所が大きく飛ぶ</b>　ふだんのずれは1フレームに256バイトずつ手前へ下がるだけです。ジャンプすると、いちばん上のメモ（バグ中は12枚目）の「読む場所」が、ジャンプ先スクリプトの先頭アドレスに書き換えられるので、離れた場所へ一気に移れます。12枚目のメモの読む場所はタイマーと同じ場所にあるので、このときタイマーの値も一緒に書き換わります。</li>
+    </ul>
+  </figure>
+  <p>12枚目として呼ばれたスクリプト0x194は、主人公に合ったブロックの最後にある「スクリプト0xFFへジャンプする」命令 <code>00 FF</code> で終わります。スクリプト0xFFは中身が「終了」だけの空のスクリプトで、本来はここで11枚目に戻るはずでした。</p>
+  <figure class="fig">
+    <div class="scroll">
+    <svg viewBox="0 0 720 210" width="720" role="img" aria-label="ジャンプ命令の2バイトの間に2フレーム経過し、番号が別の場所から読まれる図">
+      <g font-size="12" fill="var(--muted)"><text x="0" y="16">フレーム</text><text x="150" y="16" text-anchor="middle">7,195</text><text x="360" y="16" text-anchor="middle">7,196</text><text x="570" y="16" text-anchor="middle">7,197</text></g>
+      <g stroke="var(--line)"><path d="M255 6v196M465 6v196"/></g>
+      <text x="0" y="60" font-size="12">読む場所</text>
+      <g font-size="14" text-anchor="middle"><text x="150" y="60">$1A:<tspan fill="var(--count)">FF</tspan>7E</text><text x="360" y="60">$1A:<tspan fill="var(--count)">FE</tspan>7F</text><text x="570" y="60">$1A:<tspan fill="var(--hot)">FD</tspan>7F</text></g>
+      <text x="0" y="112" font-size="12">起きること</text>
+      <g font-size="12.5" text-anchor="middle" style="font-family:var(--f-body)">
+        <rect x="80" y="88" width="140" height="38" rx="3" fill="var(--win)" stroke="var(--accent)"/><text x="150" y="112">1バイト目 00 を読む</text>
+        <rect x="290" y="88" width="140" height="38" rx="3" fill="var(--bg)" stroke="var(--line)"/><text x="360" y="112" fill="var(--muted)">ジャンプの準備で待つ</text>
+        <rect x="500" y="88" width="140" height="38" rx="3" fill="none" stroke="var(--hot)" stroke-width="2"/><text x="570" y="112" fill="var(--hot)">2バイト目を読む → 8F</text>
+      </g>
+      <g font-size="12.5" style="font-family:var(--f-body)">
+        <text x="0" y="160" font-size="12" style="font-family:var(--f-mono)">結果</text>
+        <text x="80" y="160">本来：$1A:FF7F の <tspan style="font-family:var(--f-mono)">FF</tspan> を読んでスクリプト0xFF（空）へ → 正常終了</text>
+        <text x="80" y="186" fill="var(--hot)">実際：$1A:FD7F の <tspan style="font-family:var(--f-mono)">8F</tspan> を読んで、無関係なスクリプト0x8Fへ</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>ジャンプ命令は、1バイト目と2バイト目の間に2フレームかかります。その間にタイマーが2進み、2バイト目は512バイト手前の $1A:FD7F から読まれます。そこは別のスクリプト（0x183）のセリフ「みかけないかおだね」の途中で、読まれるのは6文字目の「か」です。「か」の文字コードが 8F なので、スクリプト番号が 0x8F になります。</figcaption>
+  </figure>
+  <p>こうして無関係なスクリプト0x8Fが始まります。別のイベントのスクリプトで、並びは次のとおりです。</p>
+  <figure class="fig">
+    <div class="bytes">
+      <span class="by txt"><i>（名前）しんじてたよ</i><small>暗転中に書かれる</small></span>
+      <span class="by bad"><i>12</i><small>ボタン待ち。ここで止まる</small></span>
+      <span class="by txt" style="opacity:.5"><i>さっさと ずらかろうぜ</i><small>読まれない</small></span>
+      <span class="by txt" style="opacity:.5"><i>…くせものめ つかまえろ</i><small>読まれない</small></span>
+    </div>
+    <figcaption>発火すると毎回、先頭の13バイトだけが自動で読まれ、ボタン待ちで止まります。画面は暗転したままなので何も見えません。待ちの後ろにあるセリフは、ボタンを押した瞬間に読む場所が別のところへ飛ぶので、読まれません。文字の読みは文字コードから割り出したものです。</figcaption>
+  </figure>
+  <figure class="fig">
+    <h3>暗転してから最初のボタン待ちまで（10回目の追い返し）</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>フレーム</th><th>画面</th><th>裏で起きていること</th></tr></thead>
+      <tbody>
+        <tr><td class="n">7,180</td><td>「ゴドンゴにまわろう」</td><td>Aでセリフを送る。スクリプト0x2E8がスクリプト0x173を呼ぶ（11枚目のメモ）</td></tr>
+        <tr><td class="n">7,181〜7,194</td><td>だんだん暗くなる</td><td>スクリプト0x173の1番目の命令。画面を暗転させている</td></tr>
+        <tr><td class="n">7,195</td><td>真っ暗</td><td>2〜4番目の命令。4番目でスクリプト0x194を呼び、<b class="hot">12枚目のメモがタイマーの上に書かれる</b>。スクリプト0x194は曲番号を選び、最後の <code>00 FF</code> の1バイト目まで読む</td></tr>
+        <tr><td class="n">7,196</td><td>真っ暗</td><td>ジャンプの準備で待つ。タイマーが進み、読む場所がずれ始める</td></tr>
+        <tr><td class="n">7,197</td><td>真っ暗</td><td>2バイト目をずれた場所から読み、スクリプト0x8Fが始まる。名前と6文字を書いて、ボタン待ちで止まる</td></tr>
+        <tr><td class="n">7,198〜</td><td>真っ暗</td><td>ボタン待ち。1フレームごとに、押したときの行き先が256バイトずつ変わる。押下が受け付けられるのは7,200Fから</td></tr>
+        <tr><td class="n">7,215</td><td>真っ暗</td><td>TASが最初のAを押す。$1A:A718 から読み始める（7章へ）</td></tr>
+      </tbody>
+    </table></div>
+    <figcaption>プレイヤーから見ると、セリフを送ったあと画面が暗くなり、そのまま何も起きないように見えます。実際には暗転が終わって3フレーム後には、もうボタン待ちに入っています。暗転が1番目の命令の働きであることは、命令の順番と画面の明るさの記録からの推定です。</figcaption>
+  </figure>
+  <p>このボタン待ちを何フレーム目に抜けるかが、プレイヤーが結果を左右できる最初の操作です。</p>
+</section>
+
+<section>
+  <div class="eyebrow">6 ／ ボタン</div>
+  <h2>フレームを使う命令のたびに、また飛ぶ</h2>
+  <p>ずれるのはボタン待ちだけではありません。フレームを消費する命令は、どれも次に読む場所をずらします。1回押しただけで、スクリプトがあちこちへ飛び続けることがあるのはこのためです。</p>
+  <table>
+    <thead><tr><th>命令</th><th>かかる時間</th><th>次に読む場所</th></tr></thead>
+    <tbody>
+      <tr><td>ボタン待ち <code>12</code></td><td>押すまで</td><td>待ったフレーム数 × 256バイト手前</td></tr>
+      <tr><td>ウィンドウ切り替え <code>10</code> <code>11</code></td><td>ふつうは2フレーム（<code>11</code> は状態で変わる。下を参照）</td><td>ふつうは512バイト手前</td></tr>
+      <tr><td>ジャンプ命令 <code>00</code>〜<code>03</code></td><td>2フレーム</td><td>番号の2バイト目を、512バイト手前の別の場所から読む</td></tr>
+      <tr><td>閉じたウィンドウへの最初の1文字</td><td>6フレーム（Xで5）</td><td>1,536バイト手前（Xで1,280）</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">「手前」のバイト数は、補正がかからない場合のものです。ずれた先がバンクの下半分に入るときは補正がかかり、読む場所は次のバンクの上半分に移ります（4章）。どの場合も、ROMに書かれた値は変わらず、読む場所だけが変わります。</p>
+  <p><b>同じジャンプ命令でも、行き着く先が同じとは限りません。</b>命令によっては、かかるフレーム数がそのときの状態で大きく変わるからです。かかるフレームが違えば、その間にタイマーが進む分だけ次に読む場所がずれ、その先の行き先も変わっていきます。</p>
+  <p>例として、ウィンドウ切り替え <code>11</code> はふつう2フレームかかりますが、文字を一気に出すフラグ（$1686、命令 <code>43</code> で立つ）がONだと、フレームを使わずに終わります。このフラグは、書き換えると実際に長さが入れ替わることを確かめています。このフラグが効くのはウィンドウ切り替えだけではありません。フレームを待つ処理（$00:88F3）そのものが、フラグがONで画面への転送の予約がないと、待たずに戻ります。ONのままエンディングに入ると、スタッフロールまで速く流れます（8章）。また、ウィンドウの文字が最後の行まで埋まっていると、切り替える前にウィンドウを1行ずつ繰り上げます。1行につき3フレームかかるので、2行繰り上げると8フレームになります。どこまで埋まっているかは、直前にどれだけ文字を表示したかで決まります。そのウィンドウの今の行（$162F）を書き換えると、長さがそのとおりに変わることも確かめています。</p>
+  <table>
+    <thead><tr><th>そのときの状態</th><th><code>11</code> にかかる時間</th><th>$1A:8000 の <code>11</code> の次に読む場所</th></tr></thead>
+    <tbody>
+      <tr><td>文字を一気に出すフラグがON（$1686＝0F）</td><td>0フレーム</td><td class="mono">$1A:8001（ずれない）</td></tr>
+      <tr><td>ふつう</td><td>2フレーム</td><td class="mono">$1B:FE01</td></tr>
+      <tr><td>文字が最後の行まで埋まっている（1行繰り上げ）</td><td>5フレーム</td><td class="mono">$1B:FB01</td></tr>
+      <tr><td>同じく2行繰り上げ</td><td>8フレーム</td><td class="mono">$1B:F801</td></tr>
+    </tbody>
+  </table>
+  <p>ほかにも、かかる時間が変わる命令があります。</p>
+  <ul class="plain">
+    <li><b>フィールドの処理を待つ命令 <code>0F</code></b><br>フィールドの処理は、0〜16を毎フレーム1ずつ数えて17フレームで一周するカウンタ（$181C）を持っています。<code>0F</code> をこの周期のどこで読んだかで、待つ長さが変わります。<br>同じジャンプ先から行き先が分かれた組を14組試したうち、10組では $181C の1バイトを書き写すだけで行き先が入れ替わりました。</li>
+    <li><b>ウィンドウを作り直す命令 <code>13</code></b><br>ふだんは2フレームですが、98フレームか146フレームかかることもあります。どちらになるかは $1290 で決まり、0なら146フレーム、0以外なら98フレームでした（書き換えて両方向に確認）。<br>$1290 は、スクリプトの命令 <code>3E</code> を読むたびに反転する値です。</li>
+  </ul>
+  <p>最初のボタン待ちを押すフレームを7,198F〜14,042Fで変えて試したところ、12枚目のメモで同じジャンプ先に飛び、3回以上観測できたジャンプ先は317ありました。そのうち95か所で、その後の行き先が分かれました。</p>
+  <p class="small muted">分かれる原因はゲームのRAMの中だけとは限りません。音を担当する別のCPUの状態でも行き先が変わることがあります。これは下のコラムで詳しく扱います。</p>
+  <section class="column" id="column-apu">
+    <div class="ctag">コラム</div>
+    <h3>音のCPUが、バグの行き先を変える</h3>
+    <p>スーパーファミコンには、ゲームを動かす本体のCPUとは別に、音を担当するCPUがあります。2つのCPUは別々の時計で動き、決まった4つの窓口（ポート）を通して合図をやりとりします。本体側は「この効果音を鳴らして」と書き込み、音のCPUが受け取ったという返事を書き返すまで待つ、という作りです。</p>
+    <p>イベントのスクリプトにも、この待ちを含む命令があります。効果音を鳴らす命令 <code>0B</code> は、音のCPUに合図を送り、返事が来るまで待ちます。普段のプレイでは返事がいつ来ても誰も気づきません。しかしレイディバグ中は、12枚目のメモの読む場所がタイマーと重なっています。返事が遅れて処理が1フレームずれると、次に読む場所が256バイト変わり、その先の行き先がまるごと変わります。</p>
+    <p><b>実験：何を書き写すと行き先が入れ替わるか</b></p>
+    <ol>
+      <li>最初のボタン待ちを押すフレームだけが違う2つの記録で、どちらも $1A:B469 へジャンプしたのに、その後の行き先が分かれる例を見つけました。片方は150フレーム目に $1B:9E83 を読み、もう片方は151フレーム目に $1B:9D83 を読みます。差は1フレームです。</li>
+      <li>ジャンプした時点で、片方の状態をもう片方へ書き写しました。ゲームのRAM（WRAM）、画面のメモリ、本体のCPUのレジスタをすべて書き写しても、行き先は入れ替わりませんでした。</li>
+      <li>エミュレーターが持つ「音のCPUの時計」（本体のCPUとどれだけずれて動いているか）を書き写すと、行き先が入れ替わりました。書き写したのは、エミュレーター（BizHawk 2.11.1 の bsnes コア）の保存データの101,604バイト目から始まる8バイトの数です。これが音のCPUの時計だというのは値の動き方からの推定で、エミュレーターのどの変数にあたるかまでは確かめていません。実機にこの数そのものがあるわけではなく、実機では2つのCPUの動くタイミングのずれにあたります。</li>
+      <li>この時計の値を少しずつ変えて試すと、「返事が遅れて1フレームずれる値」と「遅れない値」は、それぞれひと続きの区間になっていました。区間の境目の位置は、音のCPUのメモリの中身などで変わりました。</li>
+    </ol>
+    <p><b>ここから読み取れること</b></p>
+    <ul>
+      <li><b>ゲームのRAMだけでは、バグ中の行き先は決まらない。</b> 本体側のメモリがまったく同じでも、音のCPUとのずれ方が違えば、別の場所へ飛ぶことがあります。逆に言えば、行き先が分かれる原因を探すときは、本体側のメモリだけを比べても見つからない場合があります。</li>
+      <li><b>前半の操作が、遠く離れたバグ中の経路に響きうる。</b> 2つのCPUのずれ方は、それまでに何フレーム経ったか、いつ曲や効果音が鳴ったかで変わります。そのため、前半を1フレーム詰めただけで、後半の押し方が通らなくなることがありえます。</li>
+      <li><b>ほかのバグ技ではあまり表に出ない要素が、結果を左右する。</b> 普段のゲームでは、効果音の返事が1フレーム遅れても見た目は変わりません。この影響が見えるのは、タイマーの1フレームが読む場所の256バイトに直結するレイディバグならではです。</li>
+      <li><b>実機では、エミュレーターと同じようには再現しないかもしれない。</b> 実機では2つのCPUが別々の発振器で動いていて、そのずれ方は本体ごと・電源を入れるたびに同じとは限りません。この記事の結果はすべてエミュレーター（BizHawk 2.11.1、BSNESv115+）上のもので、実機での再現性は確かめていません。</li>
+    </ul>
+  </section>
+  <section class="column" id="column-rng">
+    <div class="ctag">コラム</div>
+    <h3>乱数と歩行のカウンタも、バグの行き先を変える</h3>
+    <p>前のコラムでは、音のCPUとのずれがバグ中の行き先を変える例を見ました。前半を変えると後半が通らなくなる道筋は、もう1つ見つかっています。7,262F版の前半で実際に起きた例です。</p>
+    <p>8章の入口の押し方を、7,262F版の前半のあとに、発火からのフレーム数をそろえて流しました。すると8つのうち4つ（$1A:BB57、$1B:B280、$1B:AE33の1つ目、$1A:E3F8）はエンディングに入りませんでした。こちらの原因は音のCPUではなく、本体の処理時間でした。</p>
+    <figure class="fig" style="margin:0"><img src="../img/npc-compare-7279-7262.png" alt="暗転中の画面を明るさだけ戻して並べたもの。左の7,279F版の前半では上の草地に金髪の人物がいるが、右の7,262F版の前半ではいない。" style="width:100%;height:auto;image-rendering:pixelated;border-radius:6px"><figcaption>発火から35フレーム後の画面（明るさだけ戻したもの）。港に着いた時点では、人物の位置はどちらの前半でも同じ。そのあとの歩き方が乱数で決まるため、発火のころには位置が違っている。</figcaption></figure>
+    <ol>
+      <li><b>もとをたどると、ゲームのRAM（WRAM）の違いは3バイトだけ。</b> 発火の94フレーム前、10回目に港へ着いた時点で比べると、人物の位置はどちらの前半でも同じ値に戻っていました。違っていたのは、乱数の状態（$1210・$1211）と、人物が歩くときに1〜8を数えるカウンタ（$181D）の3バイトです。この3バイトを7,279F版の値に書き写してから流すと、発火の時点のWRAMは5バイトを除いて7,279F版と一致し、4つとも7,279F版と同じフレームにエンディングへ入りました。発火の時点で書き写す場合は、人物の位置や向きまで含めた8バイト（$1138〜$113C、$1447〜$1448、$181D）が必要でした。到着から発火までのあいだに、乱数の違いが人物の歩き方の違いに変わっているためです。</li>
+      <li><b>乱数とカウンタは、役割が違う。</b> 乱数だけを合わせると、人物の位置と向きは7,279F版と同じになりますが、4つとも通りませんでした。カウンタだけを合わせると、$1A:E3F8 の1つだけが通りました。残りの3つは、両方を合わせて初めて通ります。</li>
+      <li><b>この3バイトが違うと、メインの処理の区切りがずれる。</b> ゲームのメインの処理は、フィールドの処理とスクリプトの処理などを1周して、画面の更新を待ちます。1周にかかる時間は1〜3フレームとばらつきます。2つの前半ではこの区切りの位置が違っていて、上の値を書き写すとそろいました。人物ごとの処理（バンク$01の $D840〜$E400 あたり）が実行される回数が違うことまでは確かめましたが、その処理が何をしているかは読み解けていません。</li>
+      <li><b>区切りがずれると、2通りの形で行き先が変わる。</b> 1つは、スクリプトを読み始める時点がフレームの後ろへずれ、ウィンドウ切り替え <code>10</code> などの重い処理が画面の更新をまたぐ形です（$1B:AE33の1つ目・$1A:BB57・$1B:B280）。$1B:AE33の1つ目では、Aのあとの読み始めが約65,500サイクル遅れ、漢字のあとの処理がフレームの終わり（約357,000サイクル）を越えたため、次に読む場所が $1B:F687 から $1B:F587 にずれました。もう1つは、メインの処理の1周が画面の更新の直前にかかって次のフレームへはみ出し、そのフレームでスクリプトの処理が1回も動かない形です（$1A:E3F8）。ボタン待ちに入ったままなのに、その1フレームだけ押したAが確認されず、次のフレームのXで抜けることになります。</li>
+    </ol>
+    <p><b>前半のどこでずれたか</b>　乱数は、ゲームが呼んだときにだけ進みます。発火までに呼ばれた回数は、7,279F版が5,074回、7,262F版が5,031回でした。差がついた場所は2つあります。</p>
+    <ul>
+      <li><b>海賊の町を出る直前。</b> 7,279F版にある5回の呼び出しが、7,262F版にはありません。なぜなくなるのかは、まだ追えていません。</li>
+      <li><b>港で追い返されるのを繰り返す場面。</b> 1回の待ちが111フレームのときは、乱数が20回呼ばれ、歩行のカウンタが1つ進みます。110フレームに詰めた回は、呼ばれるのが12〜15回になり、カウンタは進みません。たった1フレームの短縮が、乱数の進み方を変えていました。</li>
+    </ul>
+    <p>音のCPUの例と合わせると、「前半を1フレーム変えただけで、後半の押し方が通らなくなる」道筋が少なくとも2つあることになります。1つは<a href="#column-apu">音のCPUとのずれ</a>、もう1つは、乱数と歩行のカウンタの違いからくる処理時間の違いです。8章の押し方を前半の違う版で使うときは、通しで流して確かめる必要があります。</p>
+  </section>
+  <p><b>Xボタン</b>は、ボタン待ちを抜ける働きが違うのではありませんでした。ウィンドウを開く途中の特定の1フレームでXが押されていると、開く時間が1フレーム縮みます。12種類のボタンで試して、縮むのはXだけでした。1フレーム縮めば、その後の行き先が256バイト変わります。</p>
+  <figure class="fig">
+    <h3>押す場所が変わっても、着く場所は限られている</h3>
+    <img src="../img/first-press-scatter.png" alt="最初のボタン待ちで押した直後に読み始めた場所（縦軸）と、次のボタン待ちに着いた場所（横軸）の散布図。途中でジャンプや呼び出しを読んだ点（青）は、横軸の決まった位置に縦の線となって集まる。読まなかった点（橙）は斜めの線の上に並ぶ。" style="width:100%;height:auto;border-radius:6px">
+    <figcaption>最初のボタン待ちで押すフレームを変えると、押した直後に読み始める場所（縦軸）は、タイマーに合わせてROM全体に散らばります。ところが、次に止まるボタン待ちの場所（横軸）は、いくつかの場所に集まりました。次のボタン待ちに着いた試行は3,622件で（場所の数ではなく、押すフレームを変えた試行の件数です）、そのうち $1B:9837 に964件、$1B:9E83 に323件、$1A:D8AA に273件、$1A:DF66 に117件です。途中でジャンプ命令や呼び出しを読んだ場合（青）は、読み始めた場所に関係なく同じ行き先へ集まるので、縦の線になります。読まずに着いた場合（橙）は、読み始めた場所の近くで止まるので、斜めの線の上に並びます。Aを1回押し、そのあと何も押さずに命令 <code>12</code> の待ちに着いたものだけを数えています。</figcaption>
+  </figure>
+</section>
+
+<section class="part" style="border-top:3px solid var(--accent);padding-top:18px">
+  <div class="eyebrow">第II部</div>
+  <h2 style="font-size:clamp(26px,5vw,36px)">TASはどう使ったか</h2>
+  <p class="small muted">7〜8章。7,279F版の経路と、ほかのエンディングの入口。その後の7,262F版は前半を17フレーム詰めたもので、バグ発火後の8回の押下は7,279F版と同じ並びのまま、すべて17フレーム早くなっています（発火からのフレーム数で見れば同じ経路です）。</p>
+</section>
+
+<section>
+  <div class="eyebrow">7 ／ TASの経路</div>
+  <h2>7,279F版TASは、本物のエンディングスクリプトの最後の2バイトを読ませている</h2>
+  <p>7,279F版は8回の押下と3回のジャンプで、エンディング演出のスクリプト（番号0x277）の最後にある <code>40 70</code>（エンディング開始）へ、ちょうど読む場所を合わせています。</p>
+  <figure class="fig">
+    <div class="scroll"><svg id="tas" viewBox="0 0 720 330" width="720" role="img" aria-label="TASの経路。フレームごとの読む場所の推移"></svg></div>
+    <div class="legend"><span style="--c:var(--accent)">バンク$1Aを読んでいる</span><span style="--c:var(--bank2)">バンク$1Bを読んでいる</span><span style="--c:var(--hot)">エンディング命令の場所</span></div>
+    <figcaption>線が右下がりなのが「タイマーによるずれ」、垂直に跳ぶのが「ジャンプ命令」です。下の表の行を押すと、その時点に印が付きます。</figcaption>
+  </figure>
+  <h3>概略版</h3>
+  <div class="scroll"><table id="tasTable">
+    <thead><tr><th>入力</th><th>読み始めた場所</th><th>起きたこと</th></tr></thead><tbody></tbody>
+  </table></div>
+  <details class="aside">
+    <summary>フレームごとの全記録を見る（詳細版：最初のAからエンディングまで）</summary>
+    <div>
+    <p class="small"><b>読む場所の決まり方</b>　次に読む場所は、直前に読んだ場所から次のように決まります。色つきの行が、その計算です。</p>
+    <ul class="plain small">
+      <li><b>上位バイト</b>＝直前に読んだ場所の上位バイト − その間にたったフレーム数（タイマーが1フレームに1ずつ減らすため）</li>
+      <li><b>下位バイト</b>＝直前に読んだ場所の下位バイト ＋ 1（1バイト読み進めるため）</li>
+      <li><b>ジャンプ命令のときだけ</b>、12枚目のメモの「読む場所」が、ジャンプ先スクリプトの先頭アドレスに書き換えられます。このアドレスはスクリプト番号から表で引かれ、タイマーとは関係ありません</li>
+      <li>同じフレームの中で続けて読む文字や命令は、読んだバイト数だけ下位バイトが進みます。文字は1つ1バイト、漢字は2バイト、命令は「命令の1バイト＋引数の数」です</li>
+    </ul>
+    <div class="scroll"><table>
+      <thead><tr><th>フレーム</th><th>入力</th><th>読む場所</th><th>読む場所の理由と、裏で起きていること</th></tr></thead>
+      <tbody>
+        <tr><td class="n">7,215</td><td><span class="tag a">A</span></td><td class="mono">$1A:A718</td><td><div class="why">直前のボタン待ちは $1A:B917（7,197Fに読んだ <code>12</code>）。そこから18フレーム（16進で12）たったので、上位は B9−12＝A7。下位はボタン待ちの次で 17＋1＝18</div>ボタン待ちを抜ける。「れたな！」の4文字を書いて4バイト進み（$1A:A718〜A71B）、次の $1A:A71C の <code>12</code> でボタン待ち</td></tr>
+        <tr><td class="n">7,216〜7,217</td><td></td><td></td><td class="muted">ボタン待ち</td></tr>
+        <tr><td class="n">7,218</td><td><span class="tag a">A</span></td><td class="mono">$1A:A41D</td><td><div class="why">直前のボタン待ちは $1A:A71C（7,215F）。3フレームたったので、上位は A7−3＝A4。下位は 1C＋1＝1D</div>「さか」（2バイト）、記号2つ（2バイト）、名前の表示 <code>2D BB</code>（2バイト）、漢字1文字（2バイト）、「が」（1バイト）、記号2つ（2バイト）で計11バイト進み、次の $1A:A428 の <code>12</code> でボタン待ち</td></tr>
+        <tr><td class="n">7,219〜7,220</td><td></td><td></td><td class="muted">ボタン待ち</td></tr>
+        <tr><td class="n">7,221</td><td><span class="tag a">A</span></td><td class="mono">$1A:A129</td><td><div class="why">直前のボタン待ちは $1A:A428（7,218F）。3フレームたったので、上位は A4−3＝A1。下位は 28＋1＝29</div>行送り <code>24</code>（1バイト）、記号を1つ書く <code>2F 28</code>（2バイト）、「ビ」（1バイト）で計4バイト進み、次の $1A:A12D でジャンプ命令の1バイト目 <code>00</code> を読む</td></tr>
+        <tr><td class="n">7,222</td><td></td><td></td><td class="muted">ジャンプの準備で待つ</td></tr>
+        <tr><td class="n">7,223</td><td></td><td class="mono">$1A:9F2E</td><td><div class="why">ジャンプ命令の1バイト目は $1A:A12D（7,221F）。2バイト目を読むまでに2フレームたったので、上位は A1−2＝9F。下位は 2D＋1＝2E。ここにあった値 8B がスクリプト番号になる。ジャンプ後の $1A:B819 はスクリプト0x8Bの先頭アドレスで、タイマーとは関係なく表から決まる</div>2バイト目として 8B を読む。<b class="cnt">スクリプト0x8B（$1A:B819）へジャンプする</b>。記号、空白、「あのおとぎばなしの」、記号の12文字を書いて12バイト進み、次の $1A:B825 の <code>12</code> でボタン待ち</td></tr>
+        <tr><td class="n">7,224〜7,226</td><td></td><td></td><td class="muted">ボタン待ち</td></tr>
+        <tr><td class="n">7,227</td><td><span class="tag a">A</span></td><td class="mono">$1A:B426</td><td><div class="why">直前のボタン待ちは $1A:B825（7,223F）。4フレームたったので、上位は B8−4＝B4。下位は 25＋1＝26</div>「ほうびを とらせよう」の10文字を書いて10バイト進み、次の $1A:B430 の <code>12</code> でボタン待ち</td></tr>
+        <tr><td class="n">7,228〜7,234</td><td></td><td></td><td class="muted">ボタン待ち</td></tr>
+        <tr><td class="n">7,235</td><td><span class="tag a">A</span></td><td class="mono">$1A:AC31</td><td><div class="why">直前のボタン待ちは $1A:B430（7,227F）。8フレームたったので、上位は B4−8＝AC。下位は 30＋1＝31</div>「ャ」を書いて1バイト進み、次の $1A:AC32 でジャンプ命令の1バイト目 <code>00</code> を読む</td></tr>
+        <tr><td class="n">7,236</td><td></td><td></td><td class="muted">ジャンプの準備で待つ</td></tr>
+        <tr><td class="n">7,237</td><td></td><td class="mono">$1A:AA33</td><td><div class="why">ジャンプ命令の1バイト目は $1A:AC32（7,235F）。2フレームたったので、上位は AC−2＝AA。下位は 32＋1＝33。ここにあった値 A2 がスクリプト番号になる。ジャンプ後の $1A:C098 はスクリプト0xA2の先頭アドレス</div>2バイト目として A2 を読む。<b class="cnt">スクリプト0xA2（$1A:C098）へジャンプする</b>。漢字を1文字書く（$1A:C098〜C099 の2バイト）</td></tr>
+        <tr><td class="n">7,238〜7,239</td><td></td><td></td><td class="muted">文字の表示に3フレームかかる（理由は未確認）</td></tr>
+        <tr><td class="n">7,240</td><td></td><td class="mono">$1A:BD9A</td><td><div class="why">直前に読んだのは漢字の2バイト目 $1A:C099（7,237F）。表示に3フレームかかったので、上位は C0−3＝BD。下位は 99＋1＝9A</div>「ち」（1バイト）、条件判定 <code>28 45 0E</code>（3バイト。判定の結果、次の2バイトも読み飛ばす）、条件判定 <code>28 42 0E</code>（同じく3バイトと、読み飛ばし2バイト）、名前の表示（2バイト）、「のため」（3バイト）、記号（1バイト）で計17バイト進み、次の $1A:BDAB の <code>11</code> でウィンドウを切り替える</td></tr>
+        <tr><td class="n">7,241</td><td></td><td></td><td class="muted">ウィンドウ切り替えで待つ</td></tr>
+        <tr><td class="n">7,242</td><td></td><td class="mono">$1A:BBAC</td><td><div class="why">直前に読んだのは $1A:BDAB の <code>11</code>（7,240F）。ウィンドウ切り替えの2フレームで、上位は BD−2＝BB。下位は AB＋1＝AC</div>記号を1つ読む（1バイト）。切り替え先のウィンドウが閉じているので、開き始める</td></tr>
+        <tr><td class="n">7,243〜7,246</td><td><span class="tag x">X</span> 7,244</td><td></td><td>ウィンドウを開いている最中。<b class="hot">7,244FのXで、6フレームかかるところが5フレームで済む</b></td></tr>
+        <tr><td class="n">7,247</td><td></td><td class="mono">$1A:B6AD</td><td><div class="why">直前に読んだのは $1A:BBAC の記号（7,242F）。ウィンドウを開くのに5フレームかかったので、上位は BB−5＝B6。下位は AC＋1＝AD。Xを押さなければ6フレームで、<wbr>$1A:B5AD になっていた</div>「ある」（2バイト）のあと、<code>1B 01 F8</code>（3バイト。$1A:B6AF〜B6B1）でスクリプト0x1F8（$1B:8A4D）を呼ぶ（13枚目のメモ）。13枚目では、条件判定 <code>28 40 0E</code>（3バイトと、読み飛ばし2バイト）、「の」（1バイト）、条件判定 <code>28 44 FF</code>（3バイト。読み飛ばしなし）で計9バイト進み、次の $1B:8A56 で <code>00 FF</code> の1バイト目を読む</td></tr>
+        <tr><td class="n">7,248</td><td></td><td></td><td class="muted">ジャンプの準備で待つ</td></tr>
+        <tr><td class="n">7,249</td><td></td><td class="mono">$1B:8A57</td><td><div class="why">ここは13枚目のメモで読んでいる。13枚目はタイマーと重なっていないので、2フレームたっても上位はずれず、1バイト目 $1B:8A56 のすぐ次を読む</div>2バイト目の FF を正しく読む。13枚目のメモはタイマーと重なっていないので、ずれない。空のスクリプト0xFFが終わり、12枚目に戻る</td></tr>
+        <tr><td class="n">7,250</td><td></td><td></td><td class="muted">戻る処理で待つ。13枚目にいた4フレームの間も、12枚目の読む場所はずれ続けている</td></tr>
+        <tr><td class="n">7,251</td><td></td><td class="mono">$1A:B2B2</td><td><div class="why">12枚目で最後に読んだのは、呼び出し命令の引数 $1A:B6B1（7,247F）。13枚目にいた間も含めて4フレームたったので、上位は B6−4＝B2。下位は B1＋1＝B2</div><code>11</code>（1バイト）でウィンドウを切り替える</td></tr>
+        <tr><td class="n">7,252</td><td></td><td></td><td class="muted">ウィンドウ切り替えで待つ</td></tr>
+        <tr><td class="n">7,253</td><td></td><td class="mono">$1A:B0B3</td><td><div class="why">直前に読んだのは $1A:B2B2 の <code>11</code>（7,251F）。2フレームたったので、上位は B2−2＝B0。下位は B2＋1＝B3</div>記号を1つ読む（1バイト）。閉じているウィンドウを開き始める</td></tr>
+        <tr><td class="n">7,254〜7,257</td><td><span class="tag x">X</span> 7,255</td><td></td><td>ウィンドウを開いている最中。<b class="hot">7,255FのXで、ここも5フレームで済む</b></td></tr>
+        <tr><td class="n">7,258</td><td></td><td class="mono">$1A:ABB4</td><td><div class="why">直前に読んだのは $1A:B0B3 の記号（7,253F）。ウィンドウを開くのに5フレームかかったので、上位は B0−5＝AB。下位は B3＋1＝B4。Xを押さなければ $1A:AAB4 になっていた</div>フラグの判定 <code>3A 1E 01</code>（3バイト。読み飛ばしなし）で3バイト進み、次の $1A:ABB7 でジャンプ命令の1バイト目 <code>02</code> を読む</td></tr>
+        <tr><td class="n">7,259</td><td></td><td></td><td class="muted">ジャンプの準備で待つ</td></tr>
+        <tr><td class="n">7,260</td><td></td><td class="mono">$1A:A9B8</td><td><div class="why">ジャンプ命令の1バイト目は $1A:ABB7（7,258F）。2フレームたったので、上位は AB−2＝A9。下位は B7＋1＝B8。ここにあった値 A2 と1バイト目の 02 を合わせて、スクリプト番号は 0x2A2。ジャンプ後の $1B:C669 はスクリプト0x2A2の先頭アドレス</div>2バイト目として A2 を読む。<b class="cnt">スクリプト0x2A2（$1B:C669）へジャンプし、バンク$1Bに入る</b>。名前の表示（2バイト）、「には 」（3バイト）、名前の表示（2バイト）、「という」（3バイト）で計10バイト進み、次の $1B:C673 の <code>10</code> でウィンドウを切り替える</td></tr>
+        <tr><td class="n">7,261</td><td></td><td></td><td class="muted">ウィンドウ切り替えで待つ</td></tr>
+        <tr><td class="n">7,262</td><td></td><td class="mono">$1B:C474</td><td><div class="why">直前に読んだのは $1B:C673 の <code>10</code>（7,260F）。2フレームたったので、上位は C6−2＝C4。下位は 73＋1＝74</div>「ん」を書く（1バイト。表示に2フレームかかる）</td></tr>
+        <tr><td class="n">7,263</td><td></td><td></td><td class="muted">文字の表示で待つ</td></tr>
+        <tr><td class="n">7,264</td><td></td><td class="mono">$1B:C275</td><td><div class="why">直前に読んだのは $1B:C474 の「ん」（7,262F）。表示に2フレームかかったので、上位は C4−2＝C2。下位は 74＋1＝75</div><code>12</code> でボタン待ち。下位バイトが75の位置で止まるのが、この経路の要点</td></tr>
+        <tr><td class="n">7,265〜7,277</td><td></td><td></td><td class="muted">ボタン待ち。上位がC2からB4まで減るのを待つ</td></tr>
+        <tr><td class="n">7,278</td><td><span class="tag a">A</span></td><td class="mono">$1B:B476</td><td><div class="why">直前のボタン待ちは $1B:C275（7,264F）。14フレーム（16進で0E）たったので、上位は C2−0E＝B4。下位は 75＋1＝76</div><b class="hot"><code>40 70</code> を読む。エンディング開始</b></td></tr>
+      </tbody>
+    </table></div>
+    <figcaption>この間、画面はずっと真っ暗です。「」の中は、読まれたバイトを文字コード表で読み替えたものです。セリフの途中から読んでいるので、断片になっています。「記号」は文字コードF7・F9、「漢字」は3Fで始まる2バイトの文字で、どの字かは特定できていません。「名前の表示」は人物名などを差し込む命令です。灰色の行は「何も読まずにタイマーだけが進む」フレームで、そのフレーム数だけ次に読む場所が256バイトずつ手前へずれます。ジャンプ命令では、12枚目のメモの「読む場所」が、ジャンプ先スクリプトの先頭アドレスに書き換えられます。</figcaption>
+  </div>
+  </details>
+  <h3>暗転の裏側</h3>
+  <p>画面が真っ暗なのは、直前の演出で画面の明るさが0にされたままだからです。エミュレーターで明るさだけを元に戻すと、裏で描かれている画面が見えます。</p>
+  <figure class="fig">
+    <img id="blackout" alt="左は実際の画面で真っ暗。右は明るさだけを固定した画面で、港の地図とセリフのウィンドウが見え、ボタンを押すたびに文字が書き足されていく。" style="width:100%;image-rendering:pixelated;border-radius:6px" src="../img/blackout.gif">
+    <figcaption>左が実際の画面、右が明るさだけを固定した画面です（7,140F〜7,330Fは1/4倍速、その後のエンディングは4倍速）。下の帯は入力で、上の段がA、下の段がX、白い線がいまのフレーム、色の濃い範囲が暗転中です。</figcaption>
+  </figure>
+  <p>追い返しのセリフ「ここは だめだ！ ゴドンゴにまわろう」のウィンドウが残ったまま、ボタンを押すたびに、読み違えたスクリプトの文字がその続きに書き足されていきます。「ありがとう しんじてたよ」「イスマス城が‥‥」「あのおとぎばなしの」「騎士団のため」と、別々のセリフの断片が並び、行が送られます。</p>
+  <p>7,264Fには2つ目のウィンドウが開いて「ん」と出ます（上の表の7,264Fの行）。7,278FのAでエンディングに入ると、実際の画面がまだ暗いうちから、背景がすでに描かれています。</p>
+  <p>明るさを固定しても、暗転中を含む7,289Fまでのほぼ全フレームで、ゲーム内のメモリは実際のTASと一致しました。違いが出たのは、エンディングに入った直後の2フレームの数バイトだけです。</p>
+</section>
+
+<section>
+  <div class="eyebrow">8 ／ ほかの入口</div>
+  <h2>エンディングの入口は、ほかにもある</h2>
+  <p>エンディングの始め方は、仕組みの上で2通り考えられます。<b>方法① スクリプトの命令 <code>40 70</code> か <code>40 6F</code> を読ませる</b>と、<b>方法② スクリプトを経由せず、エンディングの処理を直接呼ばせる</b>です。TASが使ったのは方法①で、狙える場所は $1B:B476 のほかにもいくつもあります。この章では、方法①で狙える場所と、実際に届いた経路をまとめます。方法②はまだ成功していないので、11章の研究課題に回します。</p>
+  <figure class="fig">
+    <h3>方法①：エンディングを呼ぶ条件</h3>
+    <p class="small">エンディングを始める副命令は2つあり、どちらを読ませても入力なしでエンディングの最後まで進みます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>副命令</th><th>飛び先</th><th>始まる場面</th></tr></thead>
+      <tbody>
+        <tr><td><code>40 70</code></td><td class="mono">$03:800F</td><td>風景とスタッフロール</td></tr>
+        <tr><td><code>40 6F</code></td><td class="mono">$03:800C</td><td>城と港の会話（エピローグ）。無入力のまま進み、エピローグのスクリプトの最後にある <code>40 70</code>（$1B:B1BE）を読んで、そこから先に読む命令は <code>40 70</code> と同じになる（流れる速さは変わることがある。下の「実際に届いた入口」を参照）。$1A:BB57 の経路では、7,289Fに <code>40 6F</code> を読み、710フレーム後の7,999Fにこの <code>40 70</code> を読む</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small">ムービーの長さは最後の入力で決まるので、どちらの入口も同じ条件で比べられます。この並びがある場所に読む場所を合わせれば、エンディングが始まります。読む場所は直接指定できないので、「決まった下位バイトのボタン待ちに止まる」ことが本質的な条件です。止まったあとは、待つフレーム数で上位バイトを合わせます。ただし、その待ちに入った時点のタイマーから下がっていく途中に、狙う場所が来る場合に限ります（下の表の条件2）。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>条件</th><th>内容</th><th>例：TASの $1B:B476（<code>40 70</code>）</th></tr></thead>
+      <tbody>
+        <tr><td>1. 下位バイト<br><span class="muted small">（これが難関）</span></td><td><code>40</code> の位置の下位バイトより1小さい位置にあるボタン待ちで止まる（押すと次の位置から読む）（場所によっては2小さい位置でもよい。下の表）</td><td>3回ジャンプして、下位バイトが75の <wbr>$1B:C275 のボタン待ちに止まる</td></tr>
+        <tr><td>2. 押すフレーム</td><td>読む場所の上位バイトが <code>40</code> の位置と同じになるフレームで押す。同じバンクで上位が大きければ、減るのを待つ。ただしタイマーは減る一方なので、届くのは「その待ちに入った時点のタイマーより下」の場所だけ。補正（4章）があるので1つの場所を通る機会は最大2回で、タイマーが0になって3,600に戻ったあとは、スクリプトのあるバンクにはもう届かない</td><td>C2からB4まで減るのを14フレーム待ってAを押す</td></tr>
+      </tbody>
+    </table></div>
+    <h3>狙える場所と、止まればよいボタン待ちの候補</h3>
+    <p>スクリプトの領域にある <code>40 70</code>・<code>40 6F</code> の並びと、それぞれについて、必要な下位バイトの位置に <code>12</code>（ボタン待ち）がある場所の数です。</p>
+    <p>たとえば $1B:B476 を狙う場合の候補は5か所です（$1A:8775、<wbr>$1A:CF75、<wbr>$1B:8175、<wbr>$1B:8C75、<wbr>$1B:C275）。TASが使ったのは最後の1つです。</p>
+    <p>ただし、候補の <code>12</code> で止まっても、それが12枚目のメモでなければ読む場所はタイマーでずれず、待っても狙えません。右端の列は、その候補で12枚目のメモのまま止まったことがあるものです。</p>
+    <ul class="plain">
+      <li><b>括弧つき</b>：1回だけ押した場合（1回目の押下は7,198〜17,640F）に初めて止まった、1回目の押下のフレームです。</li>
+      <li><b>括弧なし</b>：2回以上押す経路で止まったものです。下の「実際に届いた入口」の経路が止まった候補も、ここに入れています。</li>
+      <li><b>「—」や載っていない候補</b>：届かないと決まったわけではありません。2回以上押す経路は、すべては確かめていません（TASは $1B:C275 に、何回か押して12,033Fより早く止まっています）。</li>
+    </ul>
+    <div class="scroll"><table>
+      <thead><tr><th>狙う場所</th><th>並び</th><th>必要な下位バイト</th><th>候補（$1A）</th><th>候補（$1B）</th><th>候補（$1C）</th><th>12枚目のメモで止まった候補</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">$1A:BB57</td><td><code>40 6F</code></td><td class="mono">56</td><td class="n">4</td><td class="n">1</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:A056（9,215F〜）</span><br><span style="white-space:nowrap">$1A:CB56</span></td></tr>
+        <tr><td class="mono">$1A:E3F8</td><td><code>40 70</code></td><td class="mono">F7</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1B:91F7</span></td></tr>
+        <tr><td class="mono">$1B:AE33</td><td><code>40 70</code></td><td class="mono">32</td><td class="n">4</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:8332（7,950F〜）</span><br><span style="white-space:nowrap">$1A:8632（9,184F〜）</span><br><span style="white-space:nowrap">$1B:E432</span></td></tr>
+        <tr><td class="mono">$1B:AF88</td><td><code>40 70</code></td><td class="mono">87</td><td class="n">4</td><td class="n">0</td><td class="n">3</td><td class="mono small"><span style="white-space:nowrap">$1C:8387</span></td></tr>
+        <tr><td class="mono">$1B:B0B3</td><td><code>40 70</code></td><td class="mono">B2</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:B6B2（7,387F〜）</span></td></tr>
+        <tr><td class="mono">$1B:B0B3<br><span class="muted small">1つ手前の $1B:B0B2 から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">B1</td><td class="n">2</td><td class="n">4</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:90B1（10,980F〜）</span><br><span style="white-space:nowrap">$1B:A7B1（7,908F〜）</span><br><span style="white-space:nowrap">$1B:DCB1（10,444F〜）</span><br><span style="white-space:nowrap">$1B:B6B1</span></td></tr>
+        <tr><td class="mono">$1B:B1BE</td><td><code>40 70</code></td><td class="mono">BD</td><td class="n">5</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:8EBD（10,979F〜）</span></td></tr>
+        <tr><td class="mono">$1B:B1BE<br><span class="muted small">1つ手前の $1B:B1BD から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">BC</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:A8BC（8,483F〜）</span></td></tr>
+        <tr><td class="mono">$1B:B1BE<br><span class="muted small">$1B:B3BD から2フレームずれて着地</span></td><td><code>15</code></td><td class="mono">BC</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:A8BC（8,483F〜）</span></td></tr>
+        <tr><td class="mono">$1B:B1BE<br><span class="muted small">$1B:B3BC から2フレームずれて着地</span></td><td><code>F1</code> <code>15</code></td><td class="mono">BB</td><td class="n">4</td><td class="n">2</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1B:E6BB（9,957F〜）</span></td></tr>
+        <tr><td class="mono">$1B:B1BE<br><span class="muted small">$1B:B7BD から6フレームずれて着地</span></td><td><code>3F</code> <code>2C</code> <code>A8</code> <code>B3</code> <code>A2</code></td><td class="mono">B8</td><td class="n">3</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1B:C0B8</span></td></tr>
+        <tr><td class="mono">$1B:B280</td><td><code>40 70</code></td><td class="mono">7F</td><td class="n">2</td><td class="n">5</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:C77F（7,395F〜）</span><br><span style="white-space:nowrap">$1B:E07F（8,755F〜）</span></td></tr>
+        <tr><td class="mono">$1B:B280<br><span class="muted small">1つ手前の $1B:B27F から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">7E</td><td class="n">5</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:807E（13,756F〜）</span><br><span style="white-space:nowrap">$1A:E47E（10,139F〜）</span><br><span style="white-space:nowrap">$1B:C77E</span></td></tr>
+        <tr><td class="mono">$1B:B3C2</td><td><code>40 70</code></td><td class="mono">C1</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="muted small">—</td></tr>
+        <tr><td class="mono">$1B:B3C2<br><span class="muted small">1つ手前の $1B:B3C1 から</span></td><td><code>60</code> <code>40 70</code></td><td class="mono">C0</td><td class="n">5</td><td class="n">2</td><td class="n">2</td><td class="mono small"><span style="white-space:nowrap">$1A:C4C0（8,758F〜）</span><br><span style="white-space:nowrap">$1C:8EC0（12,083F〜）</span></td></tr>
+        <tr><td class="mono">$1B:B476</td><td><code>40 70</code><br><span class="muted small">TAS</span></td><td class="mono">75</td><td class="n">2</td><td class="n">3</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:8775（7,322F〜）</span><br><span style="white-space:nowrap">$1B:8C75（9,378F〜）</span><br><span style="white-space:nowrap">$1B:C275（12,033F〜）</span></td></tr>
+        <tr><td class="mono">$1B:B476<br><span class="muted small">1つ手前の $1B:B475 から</span></td><td><code>70</code> <code>40 70</code></td><td class="mono">74</td><td class="n">4</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:FB74（12,884F〜）</span></td></tr>
+        <tr><td class="mono">$1D:CE4D</td><td><code>40 6F</code><br><span class="muted small">データの中の偶然の並び</span></td><td class="mono">4C</td><td class="n">2</td><td class="n">1</td><td class="n">1</td><td class="muted small">—</td></tr>
+      </tbody>
+    </table></div>
+  </figure>
+    <h3>表の見方</h3>
+    <ul class="plain">
+      <li><b>$1A:BB57</b>：本物のスクリプトの中にある <code>40 6F</code> です（直前は暗転とウィンドウを閉じる命令）。</li>
+      <li><b>$1B:B476</b>：本物のエンディング演出のスクリプト（0x277）の最後にある <code>40 70</code> です。</li>
+      <li><b>「1つ手前から」の行</b>：<code>40</code> の1つ手前のバイト（文字1つ分の命令）を同じフレームのうちに読み終えて、<code>40</code> に届く入り方です。</li>
+      <li><b>「2フレームずれて着地」の行</b>：2フレームかかる命令 <code>15</code> を読み終えたときに読む場所が0x200ずれて、ちょうど <code>40</code> の位置に着く入り方です。同じボタン待ちから $1B:B1BD を狙うより、最後の入力が2フレーム早く済みます。</li>
+      <li><b>「6フレームずれて着地」の行</b>：押したあと、$1B:B7B9〜B7BD の文字をまとめて読みます。最初の文字（<code>3F</code> <code>2C</code>）でウィンドウを開く処理が入り、6フレーム止まります（閉じたウィンドウへの最初の1文字。6章の表）。その間に読む場所が0x600ずれて、ちょうど <code>40</code> の位置に着く入り方です。下の「実際に届いた入口」の $1B:B1BE の経路はこれで、$1B:C0B8 のボタン待ちに止まり、7,353FのAで入ります。</li>
+    </ul>
+    <p>同じ並びなら、どの場所に合わせても同じ処理が選ばれます。</p>
+    <p>命令 <code>40</code> は次のバイトの最上位ビットを無視するので、<code>40 F0</code> は <code>40 70</code>、<code>40 EF</code> は <code>40 6F</code> と同じ処理が選ばれます。番号を2倍した下位8ビットが、どちらも同じになるためです（そのあとの状態まで同じになるとは限りません）。バンク$19〜$1Bにある <code>40 F0</code>・<code>40 EF</code> は <span class="mono">$19:942D</span> の1か所だけです。</p>
+    <h3>ボタン待ちの候補の場所</h3>
+    <ul class="plain">
+      <li><b>$1A:BB57 狙い</b>：$1A:A056、<wbr>$1A:CB56、<wbr>$1A:F256、<wbr>$1A:F656、<wbr>$1B:D356、<wbr>$1C:B256</li>
+      <li><b>$1D:CE4D 狙い</b>：$1A:9A4C、<wbr>$1A:C04C、<wbr>$1B:834C、<wbr>$1C:C34C</li>
+    </ul>
+    <p>値が <code>12</code> でも、別の命令の引数やスクリプトでないデータの場合があります。そこに命令の先頭として行き着く道筋があるかは、場所ごとに探す必要があります。</p>
+    <p>少し手前に入っても、間の命令を読み進んで <code>40</code> に届く場合があります。ただし、途中でフレームを使う命令があると、読む場所がまたずれます。</p>
+    <p>$1D:CE4D や、その数バイト手前の $1D:CE47〜CE49 から入る道もあります。しかし、12枚目のメモのずれは番地を下げる向きにしか進まないので、バンク$1Dには $1C のスクリプトへジャンプしてからでないと届きません。実際の押し方は見つかっていません。</p>
+    <h3>確かめた押し方</h3>
+    <p>「1つ手前から」と「2フレームずれて着地」の行は、次の押し方で、エンディングの最後の画面まで進むことを確かめました。$1D:CE4D の行は、上に書いたとおり、押し方が見つかっていません。</p>
+    <div class="scroll"><table>
+      <tr><th>入る場所</th><th>止まるボタン待ち</th><th>Aを押すフレーム</th></tr>
+      <tr><td class="mono">$1B:B0B2</td><td class="mono">$1A:90B1</td><td>8章の $1B:B0B3 の経路</td></tr>
+      <tr><td class="mono">$1B:B27F</td><td class="mono">$1A:807E</td><td>13,756F・13,912F</td></tr>
+      <tr><td class="mono">$1B:B3C1</td><td class="mono">$1A:C4C0</td><td>8,758F・8,913F</td></tr>
+      <tr><td class="mono">$1B:B475</td><td class="mono">$1A:FB74</td><td>12,884F・13,091F</td></tr>
+      <tr><td class="mono">$1B:B1BD</td><td class="mono">$1A:A8BC</td><td>8,483F・8,606F</td></tr>
+      <tr><td class="mono">$1B:B3BD</td><td class="mono">$1A:A8BC</td><td>8,483F・8,604F</td></tr>
+      <tr><td class="mono">$1B:B3BC</td><td class="mono">$1B:E6BB</td><td>10,654F・10,737F</td></tr>
+    </table></div>
+  <figure class="fig">
+    <h3>方法①の実例：実際に届いた入口</h3>
+    <p class="small">TASが使う $1B:B476 のほかに、7か所の入口で実際に届く押し方を確かめました（<code>40 70</code> が6か所、<code>40 6F</code> が1か所）。最後の入力はどれもTAS（7,278F）より遅く、最も近いのは <code>40 6F</code> の $1A:BB57（7,289F、11フレーム差）です。表は最後の入力が早い順です。<br>押し方は、すべて押したフレームとボタンで書いています。フレームは入力ファイルの行の番号（0始まり）で、ここに書いたボタンを1フレームずつ押し、ほかのフレームは何も押しません。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>入口</th><th>押し方（押したフレームとボタン）</th><th>押す回数</th><th>最後の入力（発火から）</th></tr></thead>
+      <tbody>
+      <tr><td><span class="mono">$1B:B476</span><br><span class="muted small">40 70・TAS</span></td><td class="mono small">7,215F A、7,218F A、7,221F A、7,227F A、7,235F A、7,244F X、7,255F X、7,278F A</td><td class="n">8</td><td class="n">83<br><span class="muted small">TASでは7,278F</span></td></tr>
+      <tr><td><span class="mono">$1A:BB57</span><br><span class="muted small">40 6F</span></td><td class="mono small">7,231F X、7,239F B、7,247F X、7,249F X、7,251F A、7,259F X、7,261F A、7,262F X、7,264F A、7,265F X、7,272F A、7,289F A</td><td class="n">12</td><td class="n">94<br><span class="muted small">TASでは7,289F</span></td></tr>
+      <tr><td><span class="mono">$1B:B280</span><br><span class="muted small">40 70</span></td><td class="mono small">7,203F A、7,212F A、7,233F A、7,249F A、7,254F A、7,256F A、7,258F X、7,261F A、7,262F B、7,264F A、7,265F X、7,275F A、7,321F A</td><td class="n">13</td><td class="n">126<br><span class="muted small">TASでは7,321F</span></td></tr>
+      <tr><td><span class="mono">$1B:AE33</span><br><span class="muted small">40 70</span></td><td class="mono small">7,231F X、7,239F B、7,247F X、7,249F X、7,251F A、7,259F X、7,261F A、7,262F X、7,264F A、7,269F A、7,271F A、7,272F X、7,328F A</td><td class="n">13</td><td class="n">133<br><span class="muted small">TASでは7,328F</span></td></tr>
+      <tr><td><span class="mono">$1B:B0B3</span><br><span class="muted small">40 70</span></td><td class="mono small">7,209F A、7,217F A、7,226F A、7,328F A</td><td class="n">4</td><td class="n">133<br><span class="muted small">TASでは7,328F</span></td></tr>
+      <tr><td><span class="mono">$1B:AE33</span><br><span class="muted small">40 70・押す回数が最少</span></td><td class="mono small">7,205F A、7,251F A、7,336F A</td><td class="n">3</td><td class="n">141<br><span class="muted small">TASでは7,336F</span></td></tr>
+      <tr><td><span class="mono">$1B:B1BE</span><br><span class="muted small">40 70</span></td><td class="mono small">7,205F A、7,216F A、7,226F A、7,233F A、7,242F A、7,247F A、7,253F A、7,267F A、7,281F A、7,292F A、7,342F A、7,353F A</td><td class="n">12</td><td class="n">158<br><span class="muted small">TASでは7,353F</span></td></tr>
+      <tr><td><span class="mono">$1A:E3F8</span><br><span class="muted small">40 70</span></td><td class="mono small">7,214F A、7,216F A、7,233F X、7,243F A、7,249F X、7,253F A、7,254F X、7,256F A、7,259F A、7,263F A、7,266F A、7,267F X、7,270F A、7,271F X、7,445F A</td><td class="n">15</td><td class="n">250<br><span class="muted small">TASでは7,445F</span></td></tr>
+      <tr><td><span class="mono">$1B:AF88</span><br><span class="muted small">40 70</span></td><td class="mono small">7,209F A、7,216F A、7,237F A、7,249F A、7,252F A、7,466F A</td><td class="n">6</td><td class="n">271<br><span class="muted small">TASでは7,466F</span></td></tr>
+      </tbody>
+    </table></div>
+    <figcaption>「最後の入力」は、発火（12枚目のメモが書き換わるフレーム、TASでは7,195F）を0として数えたフレームです。「TASでは」の値は、入力ファイルの行の番号（0始まり）です。</figcaption>
+  </figure>
+    <h3>確かめ方</h3>
+    <ul class="plain">
+      <li><b><code>40 70</code> の経路</b>：どれも、最後のAを押したフレームか、その数フレーム後にエンディングの処理（<span class="mono">$03:8D63</span>）へ入ります。最初から通しで実行して確かめました。</li>
+      <li><b><code>40 6F</code> の経路（$1A:BB57）</b>：7,289Fに <code>40</code> を読んでエピローグから始まり、エンディングの処理に入るのは7,999Fです（エピローグは710フレーム。フラグがOFFなら約6,100フレームかかります）。<br>この経路では、文字を一気に出すフラグ（$1686、6章）がONのままエンディングに入ります。そのため、スタッフロールは1フレームに24ドット進みます（TASでは1ドット）。エンディングの処理に入ってから2,200フレーム後には、もうタイトルロゴが出ています（TASでは約16,500フレーム後）。タイトルの黒いマスクも出ません。動画と原因は<a href="#column-fastroll">下のコラム</a>にまとめました。</li>
+    </ul>
+    <h3>ボタンの意味</h3>
+    <ul class="plain">
+      <li><b>X</b>：ボタン待ちではなく、文字を書いている途中で押すものです（TASの7,244F・7,255F など）。</li>
+      <li><b>B</b>：ボタン待ちで押していて、A と同じくボタン待ちを抜けます。</li>
+    </ul>
+    <h3>経路の出どころ</h3>
+    <ul class="plain">
+      <li><b>$1A:BB57・$1B:B280・$1B:AE33の1つ目・$1A:E3F8・$1B:AF88</b>：別のチャットで行った探索（文字の表示中のXを含む）の結果を、こちらで最初から通しで実行して確かめたものです。</li>
+      <li><b>$1B:AE33 の2つ目</b>：押下が3回で、見つかっている中で最も少ない操作です。</li>
+      <li><b>$1B:B1BE</b>：ランダムに押した試行でたまたま見つかったものを、必要な押下だけに絞りました。</li>
+    </ul>
+    <p>$1A:BB57 と $1B:AE33 の1つ目の経路は、もとの探索結果では7,199FにもAを押していました。しかし、最初のボタン待ちが押下を受け付けるのは7,200Fからなので（5章）、このAは何も起こしません。外しても同じフレームにエンディングへ入ることを確かめたので、表からは外しています。</p>
+    <h3>7,262F版の前半でも使えるか</h3>
+    <p>これらの押し方は、7,279F版の前半を前提にしています。7,262F版の前半のあとに、発火からのフレーム数をそろえて流すと、次のようになりました（<a href="#column-rng">コラム</a>）。</p>
+    <ul class="plain">
+      <li><b>同じように入った</b>：$1B:B0B3、$1B:AE33の2つ目、$1B:B1BE、$1B:AF88</li>
+      <li><b>入らなかった</b>：残りの4つ</li>
+    </ul>
+  <section class="column" id="column-fastroll">
+    <div class="ctag">コラム</div>
+    <h3>スタッフロールが速く流れるエンディング</h3>
+    <p>いま見つかっている <code>40 6F</code> の入口の押し方では、エンディングが目に見えて速く流れます。<code>40 6F</code> そのものが速くするわけではなく、そこまでの道筋で、あるフラグがONになっているためです。下の動画は、発火の直後から2つを同時に流したものです。左がTAS（<code>40 70</code> の入口）、右が <code>40 6F</code> の入口です。どちらも7,262F版の前半を使っています。</p>
+    <figure class="fig" style="margin:0">
+      <video controls preload="metadata" playsinline style="width:100%;border-radius:6px" src="../img/ending-speed-compare.mp4"></video>
+      <figcaption>等倍速、音なし、55秒です。右がタイトルロゴに着いて数秒のところで切っています。このとき左のTASは、まだ風景の場面の途中です。右の押し方は 7,214F X、7,222F B、7,230F X、7,232F X、7,234F A、7,242F X、7,244F A、7,245F X、7,258F B、7,264F B、7,281F A です。</figcaption>
+    </figure>
+    <p><b>TASの記録には関係しません。</b>TASの長さは最後の入力までで数えるので、そのあとの演出が速くても遅くても、記録は変わりません。最後の入力はTASが7,261F、右の押し方が7,281Fで、TASのほうが20フレーム早いままです。</p>
+    <p><b>どれくらい速いか</b>　右は、7,281Fに <code>40 6F</code> を読んでエピローグを流し、7,997Fにエンディングの処理へ入ります（エピローグが716フレームで済むのも、フラグがONだからです）。そこから数えたフレーム数で比べます。</p>
+    <table>
+      <thead><tr><th></th><th>TAS</th><th><code>40 6F</code> の入口</th></tr></thead>
+      <tbody>
+        <tr><td>風景の場面</td><td class="n">約3,750F</td><td class="n">約1,500F</td></tr>
+        <tr><td>スタッフロール</td><td class="n">約12,400F</td><td class="n">約500F</td></tr>
+        <tr><td>タイトルロゴが出るまで</td><td class="n">約16,500F</td><td class="n">約2,100F</td></tr>
+      </tbody>
+    </table>
+    <p><b>原因は、文字を一気に出すフラグ（$1686）です。</b>右の押し方では、7,246Fに読み違えたスクリプトが命令 <code>43</code> を1回だけ実行し、フラグがONになります。そのあと戻す命令は読まれないので、ONのままエンディングに入ります。TASの押し方では、バグ中にこのフラグは変わりません。</p>
+    <p>フレームを待つ処理（$00:88F3）は、このフラグがONで、画面への転送の予約がないと、待たずに戻ります（6章）。スタッフロールは「1ドット進めて1フレーム待つ」の繰り返しなので、待たない分だけ、1フレームのうちに何度も進みます。数えると、TASは1フレームに1回、右は24回でした。新しい文字の行を画面へ送るときだけ、本当に待ちます。</p>
+    <p><b>入れ替えて確かめた結果</b></p>
+    <ul>
+      <li>TASで、エンディングに入った直後にフラグをONに書き換えると、1フレームに24回進むようになり、速く流れます。</li>
+      <li>右の押し方で、エンディングに入った直後にフラグをOFFに書き換えると、1フレームに1回になり、ふつうの速さに戻ります。</li>
+    </ul>
+    <p>つまり、速さを決めているのは入口が <code>40 6F</code> か <code>40 70</code> かではなく、フラグの状態です。上の表にある7,279F版の <code>40 6F</code> の押し方でも、同じようにフラグがONのまま入り、速く流れました。</p>
+    <p><b>フラグがOFFのまま <code>40 6F</code> に届く押し方もあります。</b>7,262F版の前半のあと、7,203F、7,214F、7,246F、7,251F、7,277F、7,282FにAを押すと、命令 <code>43</code> を一度も読まずに、7,284Fに <code>40 6F</code> を読みます。最後の押下は <code>40 6F</code> の2行上（$1A:BD56）に着地し、そこにある2フレーム待ちを経て、押さずに <code>40 6F</code> へ落ちます。この押し方では、スタッフロールは1フレームに1回の進みで、TASと同じ速さです。</p>
+    <p><b>エピローグの長さもフラグで変わります。</b><code>40 6F</code> を読んでからエンディングの処理に入るまでは、フラグがONだと716フレーム、OFFだと6,098フレームでした。城と港の会話を1文字ずつ出すか、一気に出すかの違いです。</p>
+    <p class="small muted">速いほうでは、タイトルロゴに残る黒いマスク状の領域が出ません。TASでフラグをONに書き換えたときも同じでした。なぜ出ないのかは、まだ追えていません。風景の場面がスタッフロールほど速くならない理由も、調べていません。</p>
+  </section>
+</section>
+
+<section class="part" style="border-top:3px solid var(--accent);padding-top:18px">
+  <div class="eyebrow">第III部</div>
+  <h2 style="font-size:clamp(26px,5vw,36px)">さらに分かったこと</h2>
+  <p class="small muted">9〜11章。研究で分かった細かな仕組みと、残っている課題。</p>
+</section>
+
+<section>
+  <div class="eyebrow">9 ／ メモの裏側</div>
+  <h2>メモは、12枚目以外も壊れる。枚数の数字もあてにならない</h2>
+  <p>ここまでは12枚目のメモとタイマーの重なりだけを見てきました。バグを起こしたあと自由に操作した記録を調べると、メモのまわりではほかにも3つのことが起きていました。エンディングへの最短手順には関係しませんが、バグ中の「変な挙動」の多くはこれで説明できます。</p>
+
+  <h3>終了位置は、ぴったり重なったときだけ働く</h3>
+  <p>メモの4〜5バイト目は、スクリプトの終了位置です。ゲームは命令を1つ処理し終えるたびに読む場所を1つ進め、その結果が終了位置と<b>ぴったり同じ</b>かどうかを調べます（<span class="mono">$00:A3D3</span>〜）。同じならスクリプトは終わり、違えば次の命令を読みます。「終了位置を越えたか」は見ていません。</p>
+  <p>12枚目では読む場所のほうがタイマーで動くので、終了位置と重なることがまずありません。バグ中の読み取りが、スクリプトの切れ目を無視して延々と続くのはこのためです。逆に、読む場所が無事でも終了位置のほうが壊れれば、同じことが起きます。</p>
+
+  <h3>7〜11枚目のメモは、命令の作業用の値で上書きされる</h3>
+  <p>命令を処理するプログラムは、計算の途中の値を置く場所として <span class="mono">$12CC</span>〜<span class="mono">$12F1</span> のあたりを使います。ここは7〜11枚目のメモの置き場所でもあります。普段はメモが7枚も積まれないので問題になりませんが、バグ中は命令を読むたびに下のメモが壊れていきます。12枚目とタイマーの重なりと、同じ種類の現象です。</p>
+  <table>
+    <thead><tr><th>書かれる番地</th><th>メモのどこにあたるか</th><th>書く処理</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">$12CC</td><td>7枚目の読む場所（下位）</td><td>計算結果の保存（<span class="mono">$00:BD59</span>）</td></tr>
+      <tr><td class="mono">$12CE〜$12D7</td><td>7枚目のバンクと終了位置、8枚目の読む場所</td><td>数値を桁ごとに分けて並べる処理（<span class="mono">$00:B7E9</span>）</td></tr>
+      <tr><td class="mono">$12DF〜$12E0</td><td>9枚目の終了位置</td><td>値の一時保存（<span class="mono">$00:DAC1</span>）</td></tr>
+      <tr><td class="mono">$12E4〜$12E5</td><td>10枚目の読む場所</td><td><span class="mono">$00:9FA6</span> 付近</td></tr>
+      <tr><td class="mono">$12ED〜$12EF</td><td>11枚目の読む場所（上位・バンク）と終了位置（下位）</td><td><span class="mono">$00:9F61</span>〜<span class="mono">9F6B</span></td></tr>
+      <tr><td class="mono">$12F0</td><td>11枚目の終了位置（上位）</td><td>20から1ずつ減らす待ちのカウンタ（<span class="mono">$00:BAF1</span>〜）</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">表は、実際に上書きを記録できた場所だけです。たとえば10枚目は、読む場所が <span class="mono">$1B:D6C3</span> から <span class="mono">$1B:0000</span> に変わりました。1〜6枚目の上書きは、調べた記録の中では起きていません。そこを作業用に使う命令がないのかどうかは、まだ分かっていません。</p>
+
+  <h3>枚数の数字が1でも、積まれたメモは読まれ続ける</h3>
+  <p>2章では「いちばん上のメモが、いま読んでいる場所」と説明しました。普段はそのとおりですが、バグ中は成り立たなくなります。スクリプトを読む処理は、追い返しのたびに入れ子で呼び出されているからです。</p>
+  <p>追い返しでは「スクリプト → フィールド側の処理 → 次の港のスクリプト」と呼び出しが1つずつ深くなります。スクリプトを読むプログラムが、自分自身をもう1回呼び出す形です（C言語でいえば、関数が自分自身を呼ぶ再帰にあたります）。以下、呼んだ側を<b>呼び出し元</b>、呼ばれた側を<b>呼び出し先</b>と書きます。呼び出し元は命令の処理の途中で止まったまま、<b>自分が読んでいたメモの位置</b>を、CPUのスタック（プログラムが「あとで戻る場所」などを積んでおく領域。メモとは別のもの）に保存しておきます。つまり「どこまで読んだか」の記録が、メモとCPUのスタックの2か所にあります。読むメモが切り替わるきっかけは3つあります。</p>
+  <table>
+    <thead><tr><th>きっかけ</th><th>次に読むメモ</th></tr></thead>
+    <tbody>
+      <tr><td>別のスクリプトを呼ぶ</td><td>枚数の数字（<span class="mono">$129B</span>）を1増やし、その枚数のメモ</td></tr>
+      <tr><td>スクリプトが終わる（枚数が2以上）</td><td>枚数の数字を1減らし、その枚数のメモ</td></tr>
+      <tr><td>スクリプトが終わる（枚数が1）</td><td>呼び出し元に戻る。<b>呼び出し元が保存しておいたメモ</b>（枚数の数字は見ない）</td></tr>
+    </tbody>
+  </table>
+  <p>イベント終了（<code>40 4B</code>）などの命令は、枚数の数字だけを1枚目に戻します。重なった呼び出しはCPUのスタックに残ったままなので、そのあとはいちばん深い呼び出し先から順に終わっていき、そのたびに呼び出し元が保存しておいたメモへ飛びます。枚数の数字は1のまま、12枚目、10枚目、9枚目…と読まれていきます。上書きされたメモもこのとき読まれるので、ROMの中のスクリプトではない場所（<span class="mono">$01:8001</span> や <span class="mono">$00:D608</span> など）が命令として読まれることがあります。</p>
+  <table>
+    <thead><tr><th>スタックの番地</th><th>取ってある値</th><th>何枚目か</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">$1D7B</td><td class="mono">$0058</td><td>12枚目（次に戻る呼び出し元）</td></tr>
+      <tr><td class="mono">$1DAE</td><td class="mono">$0058</td><td>12枚目</td></tr>
+      <tr><td class="mono">$1DD1</td><td class="mono">$0048</td><td>10枚目</td></tr>
+      <tr><td class="mono">$1DF4</td><td class="mono">$0040</td><td>9枚目</td></tr>
+      <tr><td class="mono">$1E17</td><td class="mono">$0038</td><td>8枚目</td></tr>
+      <tr><td>…（以下 <span class="mono">$23</span> バイトおき）</td><td>…</td><td>…</td></tr>
+      <tr><td class="mono">$1F0C</td><td class="mono">$0000</td><td>1枚目（いちばん最初の呼び出し元）</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">バグを起こしてしばらく操作した記録の、ある時点のスタックです。値は「メモの番号×8」（0が1枚目）で、どの値のすぐ上にも同じ戻り先（<span class="mono">$00:9FAF</span>）が積まれています。このあと実際に読まれたメモは、12→12→10→9→8→7→…→1枚目の順で、この並びと同じでした。呼び出し元へ1つ戻るごとに、スタックの位置は上がっていきます（多くの場合 <span class="mono">$23</span> ずつ）。7,279FのTASでも、12枚目を読んでいる時点で、呼び出し元が10個（10枚目〜1枚目）残っています。エンディングに入るので、使われないだけです。</p>
+  <p class="small muted">枚数の数字そのものが壊れる例もありました。スクリプトとは別の処理（<span class="mono">$01:EEB2</span> など）が <span class="mono">$129B</span> を書き換え、数字が99や38になり、メモの置き場所のずっと外（34枚目にあたる <span class="mono">$13A4</span>）が読まれました。検証用のスクリプト <span class="mono">ladybug-tools.lua</span> は、枚数の数字ではなく実際に読んでいるメモを表示し、このあと読むメモの順番（NEXT）と、メモの上書きも知らせます。</p>
+</section>
+
+<section>
+  <div class="eyebrow">10 ／ 処理スクリプトと暴走</div>
+  <h2>スクリプトの裏に、もう1つのスクリプトがある</h2>
+  <p>イベントのスクリプトにも、マップ移動（<code>05</code>〜<code>08</code>）やフラグの操作、フィールド側の処理の呼び出し（<code>04</code>〜<code>0F</code>）など、自分で行う命令はあります。一方で、変数を使った計算や分岐、音の処理など一部のゲーム本体の処理は、命令 <code>1E</code> で<b>処理スクリプト</b>という別のスクリプトを呼び出して任せます。イベントのスクリプトがセリフと進行の台本なら、処理スクリプトは、変数を整えて本体の処理を動かす裏方です。レイディバグ中の暴走は、ほとんどがここで起きます。</p>
+
+  <h3>処理スクリプトのしくみ</h3>
+  <p>命令 <code>1E</code> の次の1バイトが処理スクリプトの番号です。番号を2倍してバンク$1Dの先頭（<span class="mono">$1D:8000</span>〜）の一覧表を引き、そこに書かれた番地から読み始めます（<span class="mono">$00:DD7C</span>〜）。読み取り位置はメモとは別の場所（<span class="mono">$126F</span>〜<span class="mono">$1271</span>）にあり、タイマーとは重なりません。1バイト読むごとに、下位5ビットを命令の番号として処理します。下位5ビットが <span class="mono">1F</span> なら終了です。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>番号</th><th>働き</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">0・A</td><td>計算の対象（変数など）を指定する。上位3ビットで対象の種類を選ぶ</td></tr>
+      <tr><td class="mono">1</td><td>計算の種類を選んで実行する（代入・加算・比較など約30種類。別の表を引く）</td></tr>
+      <tr><td class="mono">2</td><td>指定した場所へ読み取り位置を移す</td></tr>
+      <tr><td class="mono">3</td><td>続く3バイトの番地のプログラムを呼ぶ</td></tr>
+      <tr><td class="mono">4</td><td>扱うデータのバンクを切り替える</td></tr>
+      <tr><td class="mono">5</td><td>戻る場所を控えてから、指定した場所へ移る（呼び出し）</td></tr>
+      <tr><td class="mono">6</td><td>控えておいた場所へ戻る</td></tr>
+      <tr><td class="mono">7・8</td><td>変数を1増やす／1減らす</td></tr>
+      <tr><td class="mono">9</td><td>5と同じ呼び出しだが、行き先を変数から取る</td></tr>
+      <tr><td class="mono">B・C</td><td>バンク$7Fのデータ128バイトを退避する／元に戻す</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">命令は 0〜C の13個です（<span class="mono">$00:DDCF</span> の表）。0・1・Aと、1から引く計算の表は、細かいところまでは読めていません。通常のプレイで3番が呼ぶプログラムは、見た範囲では音の処理（<span class="mono">$04:8004</span>）とフィールド側の処理（<span class="mono">$01:8005</span>）の2つでした。5章のスクリプト0x194は、処理スクリプトの0B番を呼んで音の処理を動かしています。</p>
+
+  <h3>暴走の原因は、範囲を確かめずに表を引くこと</h3>
+  <p>ゲームは「番号で表を引き、書かれた番地へ進む」処理を何段も重ねていて、どの段にも番号の範囲の確認がありません。読む場所がずれて、でたらめな番号が入ると暴走します。集めた暴走は、次の型のどれかでした。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>型</th><th>引く表</th><th>でたらめになる値</th><th>結果</th></tr></thead>
+    <tbody>
+      <tr><td>命令 <code>40</code> の次のバイトが範囲外</td><td>命令 <code>40</code> の処理の一覧（<span class="mono">00</span>〜<span class="mono">79</span>）。番号を2倍した下位8ビットで引くので、<span class="mono">80</span>以上は<span class="mono">80</span>を引いた番号と同じ扱いになり、範囲外は <span class="mono">7A</span>〜<span class="mono">7F</span> と <span class="mono">FA</span>〜<span class="mono">FF</span> だけ</td><td><code>40</code> の次のバイト</td><td>でたらめな番地へ直接飛ぶ</td></tr>
+      <tr><td>でたらめな番号の処理スクリプト</td><td>処理スクリプトの場所の一覧</td><td><code>1E</code> の次のバイト</td><td>処理スクリプトをROMの外から読み始める。たいてい次の型に続く</td></tr>
+      <tr><td>処理スクリプトの中の、範囲外の命令</td><td>処理スクリプトの命令の一覧（<span class="mono">0</span>〜<span class="mono">C</span>）</td><td>処理スクリプトの1バイト</td><td>でたらめな番地へ直接飛ぶ</td></tr>
+      <tr><td>呼び出していないのに「戻る」</td><td>（表ではなく、控えの場所）</td><td>6番の命令が読む控え</td><td>読み取り位置がRAMへ移り、上の型に続く</td></tr>
+      <tr><td>オブジェクトの削除が終わらない</td><td>（表ではなく、オブジェクトの親子のつながり）</td><td>子を指す値（<span class="mono">$7F</span> のデータ）</td><td>子ごと削除する処理（<span class="mono">$02:84E2</span>）が自分自身を呼び続け、スタックがメモリを下へ突き抜けて壊す</td></tr>
+    </tbody>
+  </table></div>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Aを押すフレーム（発火から）</th><th>暴走が始まるフレーム（発火から）</th></tr></thead>
+    <tbody>
+      <tr><td>見つかっている中で最も早い</td><td class="mono">14・29・49・58・61</td><td class="n">61<br><span class="muted small">TASでは7,256F</span></td></tr>
+      <tr><td>2回の押下で最も早い</td><td class="mono">35・76</td><td class="n">約84<br><span class="muted small">TASでは約7,279F</span></td></tr>
+      <tr><td>最も少ない操作</td><td class="mono">518（1回）</td><td class="n">約519<br><span class="muted small">TASでは約7,714F</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>ここでは、フレームの切れ目の実行位置がRAMにある状態が続いたら、暴走と判定しています。</p>
+  <ul class="plain">
+    <li><b>発火から58フレーム（TASでは7,253F）までの押下</b>：59フレームの時点で暴走している状態は1つもありませんでした（下の条件で探索した約62万通りの状態すべて）。</li>
+    <li><b>それより後の押下</b>：ボタン待ちの下位バイトごとに代表を1つずつ選んで試しただけです。見つかっている最速は発火から61フレームですが、それより早い暴走がないとは言い切れません。</li>
+  </ul>
+  <h3>探索の条件</h3>
+  <ul class="plain">
+    <li>TASの入力の0〜7,197行目を再生した状態から始める。</li>
+    <li>12枚目のメモでボタン待ち（命令 <code>12</code>）に着いたときだけ、12個のボタンのどれか1つを1フレームだけ押す（同時押しはなし、待つフレーム数はすべて試す）。</li>
+    <li>文章の途中での押下は含まない。</li>
+    <li>エミュレーターの保存データ全体が同じなら同じ状態とみなす（実行ごとに変わるホスト側のポインタは除く）。</li>
+    <li>BizHawk 2.11.1 のコアを直接動かす自作プログラムで行い、別の方法で行った探索の結果（7,243Fまで）とは全状態で一致。</li>
+  </ul>
+  <h3>ランダムに押した600回の結果</h3>
+  <ul class="plain">
+    <li>命令を読まなくなって止まる：303回</li>
+    <li>2,500フレーム後も進んでいた：291回</li>
+    <li>暴走：5回（1%）</li>
+    <li>エンディング：1回</li>
+  </ul>
+  <p class="small muted">最初に暴走と判定した6回のうち1回は、下の「スタックの上で実行する処理」を取り違えたものだったので、「進んでいた」に数え直しています。</p>
+  <p class="small muted">バンク$02には、RAMを一定の値で埋める処理（<span class="mono">$02:C7EC</span>〜）があり、ブロック転送の命令と戻りの命令の4バイトをスタックの上に書いて、そこを実行します。正常な動作ですが、埋める長さがでたらめに大きいと数フレームかかり、その間は実行位置がRAMにあるように見えます。オブジェクトの削除が終わらない型も、このあと処理が続いた先で起きていました。</p>
+
+  <h3>ボタンによる違いと、暗転の裏で開く地図</h3>
+  <p>ボタン待ちで押すボタンを変えても、次に止まる場所とフレームは変わりませんでした（1,050通りで比較）。違いは「どのボタンを押したか」を覚えている数バイトだけで、メモの領域は1バイトも変わりません。Bを押したときだけ <span class="mono">$16BE</span> に印が付きます。同じボタンを続けて2フレーム押すと、2回目は無視されます。</p>
+  <p>例外は、処理スクリプトが別の画面を開いている場面です。最初のボタン待ちで、発火から5フレーム目（TASでは7,200F）にAを1回押すと（12枚目のメモが $1A:B618 を指すとき）、暗転の裏でマルディアスの地図（行き先選び）が開きます。</p>
+  <p>ここでは ↑・X と ↓・Y がカーソルの移動、Aが決定、Bがキャンセルで、L・R・←・→ には反応しません。決定すると地図が閉じ、12枚目のメモからスクリプトの続きが読まれます。</p>
+  <p>調べた例では、その中でマップ移動の命令 <code>05</code>（<span class="mono">$1B:D03E</span>）を読み違えて別のマップへ移りました。ただし移り先はこの命令の引数で決まり、パイレーツコーストとサンゴ海のどちらを選んでも同じ場所でした。そのあと読まれる命令も同じで、変わるのは選んだ番号を覚える1バイト（<span class="mono">$1236</span>）だけです。</p>
+</section>
+
+<section>
+  <div class="eyebrow">11 ／ 未解決の課題</div>
+  <h2>できないこと、まだ分かっていないこと</h2>
+  <figure class="fig">
+    <h3>研究課題：処理スクリプトの命令からエンディングを直接呼ぶ（方法②）</h3>
+    <p class="small"><code>40 70</code> と <code>40 6F</code> の処理は、中でそれぞれ <span class="mono">$03:800F</span>・<span class="mono">$03:800C</span> を呼んでいるだけです。スクリプトとは別に、番地を指定してプログラムを呼び出せる仕組みがあれば、<code>40</code> を読ませなくてもエンディングは始まります。その仕組みが「処理スクリプト」（10章「処理スクリプトと暴走」）の3番の命令です。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>分かっていること</th><th>分かっていないこと</th></tr></thead>
+      <tbody>
+        <tr><td>処理スクリプトが <span class="mono">（下位5ビットが3の値）0F 80 03</span> の4バイトを読めば、エンディングの処理が呼ばれる</td><td>この4バイトの並びを、処理スクリプトに読ませる方法</td></tr>
+        <tr><td>ROMの中に <span class="mono">0F 80 03</span>・<span class="mono">0C 80 03</span> は7か所あるが、直前のバイトが条件に合うものも、処理スクリプトが読むバンク$1Dにあるものもない</td><td>RAMにこの並びを作れるか</td></tr>
+        <tr><td>スクリプトの命令 <code>1E</code> の引数（処理スクリプトの番号）がでたらめだと、処理スクリプトをRAMなどROMの外から読み始める。256個の番号のうち93個がRAMを指す</td><td>狙った番号の <code>1E</code> を読ませ、狙ったRAMの場所から読ませられるか</td></tr>
+      </tbody>
+    </table></div>
+    <figcaption>メモの先頭3バイトは「読む場所」なので、<span class="mono">$03:800F</span> を指すメモがあれば、そこがちょうど <span class="mono">0F 80 03</span> の並びになります。12枚目のメモはタイマーで値が変わりますが、バンクが$03まで下がるには約5,900フレームかかるので、この形では7,279Fより早くなりません。いまのところ、方法②の成功例はありません。</figcaption>
+  </figure>
+  <div class="row">
+    <div><h3>できないこと（今回調べた仕組みの範囲で）</h3><ul class="plain small">
+      <li>読む場所を自由に指定すること。今回調べた経路で結果を変えられたのは「何フレーム目に押すか」と「Xを使うか」だけでした。</li>
+      <li>メモの読む場所にRAMを指させて、RAMの内容（名前や所持品）をスクリプトの命令として実行させること。メモの読む場所は常にROMの中に補正されます。（処理スクリプトは別で、番号によってはRAMから読みます。10章「処理スクリプトと暴走」）</li>
+      <li>この追い返しの繰り返しで、9回以下で起こすこと。12枚目に達して初めてタイマーと重なります。ほかの方法でメモを12枚目まで積めるかどうかは調べていません。</li>
+    </ul></div>
+    <div><h3>未確認</h3><ul class="plain small">
+      <li>次の港のイベントが始まる瞬間と、Xが効く箇所のプログラム上の場所。</li>
+      <li>60種類の命令と約120種類の副命令の大半の意味。処理スクリプトの計算の命令の細部。</li>
+      <li>方法②（処理スクリプトからエンディングの処理を直接呼ぶ）が実際にできるかどうか。</li>
+      <li>13枚目より先のメモの置き場所が、何のデータと重なっているか。1〜6枚目のメモを上書きする命令があるかどうか。</li>
+      <li>本物のスーパーファミコンでの再現。すべてエミュレーター（BizHawk 2.11.1、BSNESv115+）上の結果です。</li>
+    </ul></div>
+  </div>
+  <h3>より速い経路がないことを示すには</h3>
+  <p>より速い経路がないことを厳密に示すには、ゲームのRAMを見るだけでは足りません。探索で「同じ状態」をRAMだけで判定すると、音のCPUの状態や、フレームの切れ目で本体のCPUがどこまで処理を進めていたかが違うだけの状態を、1つにまとめてしまいます。6章の補足のとおり、そうした状態は、その先の行き先が違うことがあります。エミュレーターの状態全体が一致したものだけをまとめれば、見落としはありません。全体が一致していなくても、違っている部分がその先の動きに影響しないと示せれば、まとめてかまいません。ただし、どの部分が影響しないかは、まだ示せていません。</p>
+  <p>ただし、こうした細かい動きはエミュレーターや実機によって変わりえます。音のCPUは本体とは別の発振器で動いていて、その速さは本体ごとにわずかに違います。エミュレーターの中でも、2つのCPUの動きをどれだけ細かく合わせるかは作りによって違います。なので、「このエミュレーターの中ではこれより速い経路はない」と示せても、実機や別のエミュレーターで同じことが言えるとは限りません。</p>
+  <p>ちなみに、7,279Fの現行TASの経路上にも命令 <code>0B</code> がありますが、音のCPUのメモリを原因とする1フレームのずれは起きていません。</p>
+</section>
+
+<section>
+  <div class="eyebrow">確認</div>
+  <h2>理解度チェック：まちがえやすい10問</h2>
+  <p>文が正しければ○、まちがっていれば×を選んでください。選ぶと、答えと理由が出ます。</p>
+  <ol class="quiz" id="quiz"></ol>
+  <div class="btns"><span class="score" id="qScore" aria-live="polite">0 / 10 問に回答</span><button id="qReset">やり直す</button></div>
+</section>
+
+<section class="part" style="border-top:3px solid var(--accent);padding-top:18px">
+  <div class="eyebrow">付録</div>
+  <h2 style="font-size:clamp(26px,5vw,36px)">技術資料</h2>
+  <p class="small muted">本文から外した詳しい解析です。本編を読むのに必要ではありません。</p>
+</section>
+
+<section>
+  <div class="eyebrow">付録A ／ 技術資料</div>
+  <h2>スクリプト0x194とスクリプトの一覧表</h2>
+  <p class="small muted">5章の出来事を、命令の並びとアドレスの計算まで確かめたい人向けの資料です。</p>
+  <figure class="fig">
+    <h3>スクリプト0x194の本来の中身（$1A:FF48〜FFAF、104バイト）</h3>
+    <p class="small">主人公ごとに違う曲番号を選んで鳴らすためのスクリプトです。同じ形のブロックが主人公の数だけ並んでいます。1〜7番目のブロックは14バイトで、次の5つの命令でできています。8番目のブロックだけは条件判定と <code>00 FF</code> がなく6バイトなので、全体は 14×7＋6＝104バイトです。</p>
+    <div class="bytes">
+      <span class="by cmd"><i>47 17 01 vv</i><small>曲番号vvを$1701に書く</small></span>
+      <span class="by cmd"><i>28 4n 0E</i><small>条件判定</small></span>
+      <span class="by cmd"><i>1E 0B</i><small>演出0x0B</small></span>
+      <span class="by cmd"><i>28 4n 0E</i><small>条件判定</small></span>
+      <span class="by call"><i>00 FF</i><small>スクリプト0xFFへジャンプ＝終了</small></span>
+    </div>
+    <h3>条件判定 <span class="mono">28 a b</span> の読み方</h3>
+    <ul class="plain small">
+      <li><b>1つ目の引数 a</b>　調べる変数の番号です。変数は $109D から並んでいて、1つが4ビット（0〜F の16通り）です。番号 a の変数は、$109D＋a÷2 のバイトの、a が偶数なら上位4ビット、奇数なら下位4ビットにあります。</li>
+      <li><b>2つ目の引数 b</b>　値の範囲です。上位4ビットが下限、下位4ビットが上限を表します。<span class="mono">0E</span> なら「0以上E以下」です。</li>
+      <li><b>働き</b>　変数の値が範囲に入っていれば、次の2バイトを読み飛ばします。入っていなければ、何もせず次へ進みます。</li>
+    </ul>
+    <p class="small"><span class="mono">28 43 0E</span> は「変数0x43の値が0〜Eなら、次の2バイトを飛ばす」です。飛ばされないのは値がFのときだけなので、「変数0x43がFのときだけ、次の命令を実行する」という意味になります。ホークが主人公のとき、変数0x40〜0x47のうちFになっているのは0x43だけでした。</p>
+    <div class="scroll"><table class="path">
+      <thead><tr><th>ブロック</th><th>場所</th><th>曲番号を書く</th><th>条件判定</th><th>変数がFのときだけ読む</th><th>条件判定</th><th>変数がFのときだけ読む</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td class="mono">$1A:FF48〜</td><td class="mono rd">47 17 01 1F</td><td class="mono rd">28 40 0E</td><td class="mono sk">1E 0B</td><td class="mono rd">28 40 0E</td><td class="mono sk">00 FF</td></tr>
+        <tr><td class="n">2</td><td class="mono">$1A:FF56〜</td><td class="mono rd">47 17 01 17</td><td class="mono rd">28 41 0E</td><td class="mono sk">1E 0B</td><td class="mono rd">28 41 0E</td><td class="mono sk">00 FF</td></tr>
+        <tr><td class="n">3</td><td class="mono">$1A:FF64〜</td><td class="mono rd">47 17 01 10</td><td class="mono rd">28 42 0E</td><td class="mono sk">1E 0B</td><td class="mono rd">28 42 0E</td><td class="mono sk">00 FF</td></tr>
+        <tr><td class="n">4<br><b style="font-family:var(--f-body);font-size:12px">ホーク</b></td><td class="mono">$1A:FF72〜</td><td class="mono rd">47 17 01 09</td><td class="mono rd">28 43 0E</td><td class="mono rd">1E 0B</td><td class="mono rd">28 43 0E</td><td class="mono rd">00 <span class="late">FF</span></td></tr>
+        <tr><td class="n">5</td><td class="mono un">$1A:FF80〜</td><td class="mono un">47 17 01 01</td><td class="mono un">28 44 0E</td><td class="mono un">1E 0B</td><td class="mono un">28 44 0E</td><td class="mono un">00 FF</td></tr>
+        <tr><td class="n">6</td><td class="mono un">$1A:FF8E〜</td><td class="mono un">47 17 01 07</td><td class="mono un">28 45 0E</td><td class="mono un">1E 0B</td><td class="mono un">28 45 0E</td><td class="mono un">00 FF</td></tr>
+        <tr><td class="n">7</td><td class="mono un">$1A:FF9C〜</td><td class="mono un">47 17 01 0B</td><td class="mono un">28 46 0E</td><td class="mono un">1E 0B</td><td class="mono un">28 46 0E</td><td class="mono un">00 FF</td></tr>
+        <tr><td class="n">8</td><td class="mono un">$1A:FFAA〜</td><td class="mono un">47 17 01 14</td><td class="un">なし</td><td class="mono un">1E 0B</td><td class="un">なし</td><td class="un">なし</td></tr>
+      </tbody>
+    </table></div>
+    <div class="legend"><span style="--c:var(--win)">ホークが主人公のときに読まれる命令</span><span style="--c:var(--hot)">2フレーム後に読まれるバイト</span><span style="--c:transparent;text-decoration:line-through">読み飛ばされる命令</span><span style="--c:transparent;opacity:.45">そこまで進まない命令</span></div>
+    <p class="small">左から右へ、スクリプトに書かれている順番どおりに並べています。色の付いたところを左上から順にたどると、ホークが主人公のときに実際に読まれる道筋になります。</p>
+    <ul class="plain">
+      <li><b>1〜3番目のブロック</b>：変数（0x40〜0x42）がFではないので、<span class="mono">1E 0B</span> と <span class="mono">00 FF</span> は読み飛ばされます。</li>
+      <li><b>4番目のブロック</b>：変数0x43がFなので、5つの命令がすべて読まれ、<span class="mono">00 FF</span> で終わります。</li>
+      <li><b>5番目以降</b>：進みません。主人公が違えば、色の付く範囲が変わります。</li>
+      <li><b>8番目のブロック</b>：条件判定がなく、<span class="mono">1E 0B</span> を必ず読んで、そこでスクリプトの終わりに達します。</li>
+    </ul>
+    <p><b>色の付いた部分は、最後の1バイトを除いて、同じフレームのうちに一気に読まれます。赤で囲んだ最後の <span class="mono">FF</span> だけは、<span class="mono">00</span> を読んだ2フレーム後に読まれます。</b>レイディバグでは、この2フレームの間に読む場所がずれます。</p>
+    <h3>4番目のブロックのアドレス</h3>
+    <div class="bytes">
+      <span class="by cmd"><i>47 17 01 09</i><small>$1A:FF72〜FF75</small></span>
+      <span class="by cmd"><i>28 43 0E</i><small>FF76〜FF78</small></span>
+      <span class="by cmd"><i>1E 0B</i><small>FF79〜FF7A</small></span>
+      <span class="by cmd"><i>28 43 0E</i><small>FF7B〜FF7D</small></span>
+      <span class="by call"><i>00</i><small>FF7E（7,195Fに読む）</small></span>
+      <span class="by bad"><i>FF</i><small>FF7F（本来は7,197Fに読む）</small></span>
+    </div>
+    <p class="small">10回目の追い返しでは、7,197Fに読まれるのは赤い <span class="mono">FF</span>（$1A:FF7F に書かれた値）ではありません。タイマーが減らすのは「読む場所」のアドレスのほうです。2フレームの間に、アドレスの上位バイトが FF から FD に下がるので、読む場所が $1A:FF7F から $1A:FD7F に変わります。$1A:FD7F はこのスクリプトの外で、そこに書かれている値は 8F です。その結果、命令は <span class="mono">00 FF</span> ではなく <span class="mono">00 8F</span> として実行されます。</p>
+    <p class="small">まぎらわしいのですが、ここには FF が2つ出てきます。アドレス $1A:<b>FF</b>7F の上位バイトの FF と、その場所に書かれている値の FF です。タイマーで変わるのは前者だけで、ROMに書かれた値は変わりません。FF が 8F に減るのではなく、読む場所がずれて、別の場所にあった 8F を読む、ということです。</p>
+    <figcaption>主人公が違うブロックでは <code>1E 0B</code> と <code>00 FF</code> が両方飛ばされ、次のブロックへ進みます。主人公が合うブロックでは、<code>1E 0B</code> を実行し、<code>00 FF</code> で終わります。ホークの場合、先頭の $1A:FF48 から54バイト先の $1A:FF7E まで、条件判定で読み飛ばす部分も含めて同じフレームのうちに進み、4番目のブロックの <code>00</code>（$1A:FF7E）を読みます。$1701 は音を鳴らす処理に渡す番号の置き場所です。変数0x40〜0x47が主人公を表していること（ホーク以外では未確認）と、<code>1E 0B</code> が曲を切り替える処理であることは、並びからの推定です。</figcaption>
+  </figure>
+  <details class="aside">
+    <summary>余談：スクリプト0x194は、なぜこんな書き方なのか</summary>
+    <div>
+      <p>同じ条件判定を2回書き、同じ形のブロックを8回並べる。ふつうのプログラムなら「主人公の番号で表を引いて曲番号を取り出す」と1行で済む処理です。こうなっているのは、スクリプトの命令の作りに理由があると考えられます。</p>
+      <ul class="plain">
+        <li><b>条件判定は「次の2バイトを飛ばす」しかできない</b>　飛ばす長さが2バイトに固定されていて、「ここからここまで」という範囲をまとめられません。条件つきで実行したい命令が2つ（<code>1E 0B</code> と <code>00 FF</code>）あるので、命令1つごとに同じ判定を付けています。</li>
+        <li><b>「違えば次へ」を書く方法がない</b>　そのため、先に曲番号を書いてしまい、主人公が違ったら次のブロックで上書きする、という順番になっています。</li>
+        <li><b>飛べるのは別のスクリプトの先頭だけ</b>　ジャンプ命令は、同じスクリプトの数バイト先へ飛ぶ使い方ができません。判定を繰り返すしかなくなります。</li>
+        <li><b>終了が2バイトの <code>00 FF</code> で書かれている</b>　終了だけなら1バイトの <code>1A</code> で足ります。飛ばす長さの2バイトに合わせるために、「終了しか書かれていないスクリプト0xFFへジャンプする」という回り道を使ったのでしょう。</li>
+      </ul>
+      <p>「次の1命令だけを飛ばす」という条件判定は、1960〜70年代の小型コンピューターや一部のマイコンにも見られる、ごく単純な作りです。判定の仕組みを単純にすると、スクリプトを解釈するプログラムは短く済みます。その代わりに、スクリプトを書く側が同じ判定を何度も書くことになります。</p>
+      <p>そして、この書き方がレイディバグの入口になっています。<code>1A</code> は1バイトなので、タイマーでずれる余地がありません。<code>00 FF</code> は2バイトの間に2フレームかかるので、12枚目のメモの上では、2バイト目として、512バイト手前の別の場所にある値が読まれます（補正がある場合は別）。</p>
+      <p class="muted">この欄の内容は、命令の並びと働きからの推測です。副命令の大半は未解読で、計算や自由な分岐の命令が別にある可能性は残っています。</p>
+    </div>
+  </details>
+  <figure class="fig">
+    <h3>ジャンプ命令の補足</h3>
+    <ul class="plain small">
+      <li><b>呼び出し（<code>1B</code>）との違い</b>　呼び出しはメモを1枚積み、呼んだスクリプトが終わると元の続きに戻ります。ジャンプ命令はメモを積まず、いまのメモの中身を書き換えるだけなので、元のスクリプトには戻りません。プログラムでいえば、呼び出しが関数呼び出し、ジャンプ命令がgotoにあたります。</li>
+      <li><b>本来の使われ方</b>　港に入ったときのイベントは <code>02 E8</code> で追い返しのスクリプト0x2E8に移ります。スクリプトの最後に <code>00 FF</code> と書いて、中身が「終了」だけのスクリプト0xFFに移って終わる、という使い方もあります。</li>
+    </ul>
+    <div class="scroll"><table>
+      <thead><tr><th>命令</th><th>スクリプト番号</th><th>スクリプトの一覧表（$1C:A620〜）に書かれた値</th><th>読み始めるアドレス</th><th>出てくる場面</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">00 FF</td><td class="mono">0x0FF</td><td class="mono">604E</td><td class="mono">$1A:E04E</td><td>スクリプト0x194の最後（本来の動き）</td></tr>
+        <tr><td class="mono">00 8F</td><td class="mono">0x08F</td><td class="mono">390A</td><td class="mono">$1A:B90A</td><td>バグで最初に起きるジャンプ（5章）</td></tr>
+        <tr><td class="mono">00 8B</td><td class="mono">0x08B</td><td class="mono">3819</td><td class="mono">$1A:B819</td><td>TASの1回目（7章）</td></tr>
+        <tr><td class="mono">00 A2</td><td class="mono">0x0A2</td><td class="mono">4098</td><td class="mono">$1A:C098</td><td>TASの2回目（7章）</td></tr>
+        <tr><td class="mono">02 A2</td><td class="mono">0x2A2</td><td class="mono">C669</td><td class="mono">$1B:C669</td><td>TASの3回目（7章）</td></tr>
+      </tbody>
+    </table></div>
+    <figcaption>「スクリプトの一覧表」は、ROMの $1C:A620 から並んでいる、スクリプトごとの先頭アドレスの表です。1つのスクリプトにつき2バイトで、スクリプト番号nの値は $1C:A620＋n×2 にあります（例：スクリプト0x8Fなら $1C:A73E）。スクリプトの終わりは、次の番号の値で決まります。値が8000未満ならバンク$1Aで、アドレスは値に8000を足したもの。8000以上ならバンク$1Bで、アドレスは値そのままです。スクリプト番号が0x36A以上のものはバンク$1Cにあります。</figcaption>
+    <h3>一覧表の引き方</h3>
+    <p class="small">一覧表は、スクリプト0x000から0x3FFまでの1,024個ぶんの値が、番号順に2バイトずつ1列に並んだものです（$1C:A620〜$1C:AE1F）。命令の2バイトは別々の番号ではなく、1つのスクリプト番号の上の桁と下の桁です。1バイト目を「行」、2バイト目を「列」とする4行×256列の表と考えても、同じ結果になります。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>1バイト目（行）</th><th>2バイト目（列）</th><th>スクリプト番号</th><th>スクリプトがあるバンク</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">00</td><td class="mono">00〜FF</td><td class="mono">0x000〜0x0FF</td><td class="mono">$1A</td></tr>
+        <tr><td class="mono">01</td><td class="mono">00〜98<br>99〜FF</td><td class="mono">0x100〜0x198<br>0x199〜0x1FF</td><td class="mono">$1A<br>$1B</td></tr>
+        <tr><td class="mono">02</td><td class="mono">00〜FF</td><td class="mono">0x200〜0x2FF</td><td class="mono">$1B</td></tr>
+        <tr><td class="mono">03</td><td class="mono">00〜69<br>6A〜FF</td><td class="mono">0x300〜0x369<br>0x36A〜0x3FF</td><td class="mono">$1B<br>$1C</td></tr>
+      </tbody>
+    </table></div>
+    <ul class="plain small">
+      <li><b>値の場所</b>　スクリプト番号nの値は $1C:A620＋n×2 にあります。<code>00 8F</code> なら n＝0x08F で、<wbr>$1C:A620＋0x11E＝$1C:A73E。そこに書かれた値は 390A です。</li>
+      <li><b>バンクの決め方</b>　一覧表の値は2バイトで、バンクは書かれていません。スクリプトは番号順に $1A → $1B → $1C と並んでいるので、番号と値から決めます。番号が0x36A以上なら $1C。それ未満なら、値が8000未満のとき $1A、8000以上のとき $1B です。境目の0x36Aという数は、一覧表の直前（$1C:A61E）に書かれています。</li>
+      <li><b>アドレスの作り方</b>　値の最上位ビットを立てたもの（8000未満なら8000を足したもの）が、バンク内のアドレスです。390A → $1A:B90A。</li>
+      <li><b>終了位置</b>　スクリプトは番号順に並んでいるので、次の番号の値（0x090の値 39CB → $1A:B9CB）が、そのままこのスクリプトの終わりになります。スクリプト0x08Fは $1A:B90A〜B9CA の193バイトです。</li>
+      <li><b>バグとの関係</b>　1バイト目（行）は、読み違えた先でたまたま命令として読まれた 00〜03 のどれかで決まります。2バイト目（列）としては、2フレームずれた先（512バイト手前。補正がある場合は別）のアドレスにある値が読まれます。ROMの値が書き換わるわけではなく、読む場所が変わります。押すタイミングで変わるのは、おもに「列」のほうです。</li>
+    </ul>
+  </figure>
+</section>
+
+<section>
+  <div class="eyebrow">検証資料</div>
+  <h2>入力ファイルと検証用のファイル</h2>
+  <ul class="plain small">
+    <li><a href="https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/archive/RS1_BizHawk_tail_search_x_7279F_verified.bk2">7,279F版の入力ファイル（.bk2）</a>　BizHawk 2.11.1 で再生できます。</li>
+    <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/commands.md">イベントスクリプトの命令一覧（実測）</a>　命令60種類と副命令の引数の数・所要フレーム、エンディングに入る場所。</li>
+    <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/freezes.md">フリーズ・暴走の分類</a>　押し方によって止まる・暴走する場合の種類と原因。</li>
+    <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/ladybug-tools.lua">ladybug-tools.lua</a>　BizHawk用の検証スクリプト。暗転中も画面を見えるようにし、フリーズと長い待ちを検出し、いま読んでいるメモが何枚目かを表示します。下の2本を1本にまとめたものです。</li>
+    <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/keep-bright.lua">keep-bright.lua</a>（暗転中も画面を見えるようにする）、<a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/freeze-detect.lua">freeze-detect.lua</a>（フリーズと長い待ちを検出する）</li>
+    <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles">リポジトリ全体</a>　過去の版の入力ファイルと短縮の履歴。</li>
+  </ul>
+</section>
+
+<footer>アドレスは日本版ROMのもの、フレーム番号はTAS入力ファイル（7,279F版）の行番号です。イベント処理が読んだバイトを1つずつ記録する方法と、プログラムの逆アセンブルで確かめました。</footer>
+</main>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;if(p)p.appendChild(e);return e};
+const hex=(v,n)=>v.toString(16).toUpperCase().padStart(n,'0');
+
+/* ---- stack widget ---- */
+const stack=document.getElementById('stack'),say=document.getElementById('stackSay'),cnt=document.getElementById('stackCount');
+const bPush=document.getElementById('btnPush');
+let n=10,over=false;
+function drawStack(){
+  stack.innerHTML='';
+  for(let i=0;i<=11;i++){
+    const d=document.createElement('div');d.className='slot'+(i===11?' s11':'');
+    let t='';
+    if(i<n){d.classList.add('on');t='スクリプト0x2E8（捨てる命令の直前）'}
+    else if(i===n&&n>0&&n<=10&&!(n===10&&over)){d.classList.add('on','top');t='スクリプト0x173（船で去る途中）'}
+    else if(i===10&&over){d.classList.add('on','top');t='スクリプト0x173（船で去る途中）'}
+    if(i===11){t=over?'スクリプト0x194 ← タイマーと同じ場所！':'ここはタイマー（プレイ時間）の場所'; if(over)d.classList.add('on')}
+    if(i===n&&n===0){t=''}
+    /* 7〜11枚目の置き場所は、命令の処理が計算の途中の値を置く場所としても使う */
+    const wk=(i>=6&&i<=10)?'<span class="wk">作業用と共用</span>':'';
+    d.innerHTML='<span>'+(i+1)+'枚目</span><span class="ad">$'+hex(0x129C+8*i,4)+'</span><span>'+t+'</span>'+wk;stack.appendChild(d);
+  }
+  cnt.textContent='追い返し '+n+' 回';
+  bPush.disabled=over;
+  bPush.textContent=(n===10&&!over)?'スクリプト0x194を呼ぶ':'追い返される';
+  say.textContent= over?'10回目の途中でスクリプト0x173がスクリプト0x194を呼び、12枚目のメモがタイマーの上に書かれました。ここからバグが始まります。'
+    : n===0?'まだ何も積まれていません。港に入ってみましょう。'
+    : n<10?'スクリプト0x173は戻らないまま、次の港のイベントが同じ段で始まります。下の段にはスクリプト0x2E8のメモが残ります。'
+    : '10回追い返されました（ページを開いた時点ではこの状態です。「最初から」を押すと0回から積めます）。メモは1〜11枚目まで埋まっています。この途中でスクリプト0x173がもう1つスクリプトを呼ぶと…';
+}
+bPush.onclick=()=>{ if(n<10)n++; else over=true; drawStack() };
+document.getElementById('btnReset').onclick=()=>{n=0;over=false;drawStack()};
+drawStack();
+
+/* ---- address model: press at k frames after the first wait ---- */
+function addr(k){ const T=0x1AB8-k; let bank=T>>8, hi=T&0xFF; if(hi<0x80){bank+=1;hi|=0x80} return {bank,hi,T:T+1} }
+
+/* ---- tape widget ---- */
+const tape=document.getElementById('tape');let tk=0,timer=null;const COLS=14,W=48;
+function drawTape(){
+  tape.innerHTML='';
+  const a=addr(tk); const start=a.hi+3; // leftmost shows lower pages: draw descending to the left
+  for(let i=0;i<COLS;i++){
+    const hi=a.hi+ (COLS-4-i) ; // pointer sits at column COLS-4 initially, moves left as hi shrinks → keep pointer fixed col, labels scroll
+  }
+  // fixed page labels for bank 1A pages B9..AC ; pointer moves left
+  const top=0xB8;
+  for(let i=0;i<COLS;i++){
+    const hi=top-(COLS-1-i);
+    const x=4+i*(W+3);
+    el('rect',{x,y:26,width:W,height:40,rx:3,fill:'var(--bg)',stroke:'var(--line)'},tape);
+    el('text',{x:x+W/2,y:18,'font-size':11,'text-anchor':'middle',fill:'var(--muted)'},tape,hex(hi,2)+'xx');
+  }
+  const col=(COLS-1)-(top-a.hi);
+  if(col>=0){
+    const x=4+col*(W+3);
+    el('rect',{x,y:26,width:W,height:40,rx:3,fill:'var(--win)',stroke:'var(--hot)','stroke-width':2},tape);
+    el('rect',{x:x+W*0x18/256-1.5,y:26,width:3,height:40,fill:'var(--hot)'},tape);
+    el('text',{x:x+W/2,y:86,'font-size':11,'text-anchor':'middle',fill:'var(--hot)'},tape,'ここ');
+  }
+  el('text',{x:4,y:86,'font-size':11,fill:'var(--muted)'},tape,'バンク$1A　← 手前（小さい番地）');
+  document.getElementById('tF').textContent=(tk+3)+'（TASでは'+(7198+tk).toLocaleString()+'F）';
+  document.getElementById('tC').textContent='0x'+hex(0x1AB9-tk,4);
+  document.getElementById('tA').textContent='$'+hex(a.bank,2)+':'+hex(a.hi,2)+'18';
+}
+function stopT(){if(timer){clearInterval(timer);timer=null;document.getElementById('tPlay').textContent='再生'}}
+document.getElementById('tStep').onclick=()=>{stopT();tk=(tk+1)%14;drawTape()};
+document.getElementById('tReset').onclick=()=>{stopT();tk=0;drawTape()};
+document.getElementById('tPlay').onclick=()=>{ if(timer){stopT();return} document.getElementById('tPlay').textContent='止める'; timer=setInterval(()=>{tk=(tk+1)%14;drawTape()},450) };
+drawTape();
+
+/* ---- sawtooth chart ---- */
+(function(){
+  const s=document.getElementById('saw'),L=64,R=706,T=18,B=206,K=900;
+  const X=k=>L+(R-L)*k/K, Y=a=>B-(B-T)*(a-0x8000)/0x7FFF;
+  for(const a of [0x8000,0xA000,0xC000,0xE000,0xFFFF]){ el('line',{x1:L,x2:R,y1:Y(a),y2:Y(a),stroke:'var(--line)'},s); el('text',{x:L-6,y:Y(a)+4,'font-size':11,'text-anchor':'end',fill:'var(--muted)'},s,hex(a,4)); }
+  for(let k=0;k<=K;k+=150){ el('text',{x:X(k),y:B+16,'font-size':11,'text-anchor':k===K?'end':'middle',fill:'var(--muted)'},s,(k+3).toLocaleString()); }
+  el('text',{x:(L+R)/2,y:B+36,'font-size':11.5,'text-anchor':'middle',fill:'var(--muted)',style:'font-family:var(--f-body)'},s,'押すフレーム（発火を0とする）');
+  el('text',{x:4,y:10,'font-size':11.5,fill:'var(--muted)',style:'font-family:var(--f-body)'},s,'読み始める番地（バンク内）');
+  let k=2;
+  while(k<K){ const a=addr(k); let e=k; while(e+1<K && addr(e+1).bank===a.bank && addr(e+1).hi===addr(e).hi-1) e++;
+    const b=addr(e); const c=(((0x1AB8-k)&0xFF)<0x80)?'var(--bank2)':'var(--accent)';
+    el('line',{x1:X(k),y1:Y(a.hi*256+0x18),x2:X(e),y2:Y(b.hi*256+0x18),stroke:c,'stroke-width':2.5,'stroke-linecap':'round'},s);
+    el('text',{x:(X(k)+X(e))/2+10,y:Y((a.hi+b.hi)/2*256)-8,'font-size':12,'text-anchor':'middle',fill:c},s,'$'+hex(a.bank,2));
+    k=e+1; }
+  /* moving point P */
+  const gl=el('line',{y1:T,y2:B,stroke:'var(--hot)','stroke-opacity':.35},s);
+  const dot=el('circle',{r:6,fill:'var(--hot)',stroke:'var(--surface)','stroke-width':2},s);
+  const lab=el('text',{'font-size':13,'font-weight':600,fill:'var(--hot)'},s,'P');
+  const sF=document.getElementById('sF'),sC=document.getElementById('sC'),sN=document.getElementById('sN'),sA=document.getElementById('sA');
+  const rng=document.getElementById('sawRange'),btn=document.getElementById('sawPlay');
+  let pk=2,tm=null;
+  function show(){ const c=0x1AB8-pk, a=addr(pk), x=X(pk), y=Y(a.hi*256+0x18);
+    gl.setAttribute('x1',x); gl.setAttribute('x2',x); dot.setAttribute('cx',x); dot.setAttribute('cy',y);
+    lab.setAttribute('x',x+9); lab.setAttribute('y',Math.max(T+12,y-8));
+    sF.textContent=(pk+3).toLocaleString(); document.getElementById('sFt').textContent='（TASでは'+(7198+pk).toLocaleString()+'F）'; sC.textContent='0x'+hex(c,4);
+    const low=(c&0xFF)<0x80;
+    sN.textContent=low?'あり：下位 '+hex(c&0xFF,2)+' が80未満 → バンク＋1、上位＋80':'なし：下位 '+hex(c&0xFF,2)+' は80以上';
+    sN.style.color=low?'var(--hot)':'var(--ink)';
+    sA.textContent='$'+hex(a.bank,2)+':'+hex(a.hi,2)+'18'; rng.value=pk; }
+  function stop(){ if(tm){clearInterval(tm);tm=null} btn.textContent='再生'; }
+  function play(){ if(tm)return; btn.textContent='止める'; tm=setInterval(()=>{ pk+=2; if(pk>899)pk=2; show() },50); }
+  btn.onclick=()=>{ tm?stop():play() };
+  rng.oninput=()=>{ stop(); pk=+rng.value; show() };
+  show();
+  const calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(calm){ stop(); }
+  else if('IntersectionObserver' in window){ let user=false; btn.addEventListener('click',()=>{user=true}); rng.addEventListener('input',()=>{user=true});
+    new IntersectionObserver(es=>{ for(const e of es){ if(user)return; e.isIntersecting?play():stop(); } },{threshold:.3}).observe(s); stop(); }
+  else play();
+})();
+
+/* ---- TAS chart ---- */
+const TR=[[7198,26,185,23],[7199,26,184,23],[7200,26,183,23],[7201,26,182,23],[7202,26,181,23],[7203,26,180,23],[7204,26,179,23],[7205,26,178,23],[7206,26,177,23],[7207,26,176,23],[7208,26,175,23],[7209,26,174,23],[7210,26,173,23],[7211,26,172,23],[7212,26,171,23],[7213,26,170,23],[7214,26,169,23],[7215,26,168,23],[7216,26,167,28],[7217,26,166,28],[7218,26,165,28],[7219,26,164,40],[7220,26,163,40],[7221,26,162,40],[7222,26,161,45],[7223,26,160,45],[7224,26,184,37],[7225,26,183,37],[7226,26,182,37],[7227,26,181,37],[7228,26,180,48],[7229,26,179,48],[7230,26,178,48],[7231,26,177,48],[7232,26,176,48],[7233,26,175,48],[7234,26,174,48],[7235,26,173,48],[7236,26,172,50],[7237,26,171,50],[7238,26,192,153],[7239,26,191,153],[7240,26,190,153],[7241,26,189,171],[7242,26,188,171],[7243,26,187,172],[7244,26,186,172],[7245,26,185,172],[7246,26,184,172],[7247,26,183,172],[7248,26,182,178],[7249,26,181,178],[7250,26,180,178],[7251,26,179,178],[7252,26,178,178],[7253,26,177,178],[7254,26,176,179],[7255,26,175,179],[7256,26,174,179],[7257,26,173,179],[7258,26,172,179],[7259,26,171,183],[7260,26,170,183],[7261,27,198,115],[7262,27,197,115],[7263,27,196,116],[7264,27,195,116],[7265,27,194,117],[7266,27,193,117],[7267,27,192,117],[7268,27,191,117],[7269,27,190,117],[7270,27,189,117],[7271,27,188,117],[7272,27,187,117],[7273,27,186,117],[7274,27,185,117],[7275,27,184,117],[7276,27,183,117],[7277,27,182,117],[7278,27,181,117]];
+const STEPS=[
+ [7215,'a','A','$1A:A718','文字を4つ表示して、次のボタン待ちへ'],
+ [7218,'a','A','$1A:A41D','文字と名前を表示して、次のボタン待ちへ'],
+ [7221,'a','A','$1A:A129','ジャンプ命令を踏む。2バイト目として 8B を読み、スクリプト0x8Bへ'],
+ [7227,'a','A','$1A:B426','文字を10個表示して、次のボタン待ちへ'],
+ [7235,'a','A','$1A:AC31','ジャンプ命令を踏む。2バイト目として A2 を読み、スクリプト0xA2へ'],
+ [7240,'auto','自動','$1A:BD9A','条件判定、名前表示のあと、ウィンドウ切り替え（2フレーム）'],
+ [7244,'x','X','$1A:BBAC','文字を1つ表示。ウィンドウを開く時間がXで5フレームに縮む'],
+ [7247,'auto','自動','$1A:B6AD','スクリプト0x1F8を13枚目として呼ぶ。すぐ12枚目に戻る'],
+ [7255,'x','X','$1A:B0B3','文字を1つ表示。ここもXで5フレームに縮む'],
+ [7258,'auto','自動','$1A:ABB4','ジャンプ命令を踏む。スクリプト0x2A2へ。ここでバンク$1Bに入る'],
+ [7264,'auto','自動','$1B:C275','文字を表示したあと、ボタン待ちで止まる'],
+ [7278,'a','A','$1B:B476','40 70 を読む。エンディング開始']];
+(function(){
+  const s=document.getElementById('tas'),L=64,R=706,T=22,B=286,F0=7198,F1=7279;
+  const X=f=>L+(R-L)*(f-F0)/(F1-F0), Y=a=>B-(B-T)*(a-0x9C00)/(0xCA00-0x9C00);
+  for(const a of [0xA000,0xA800,0xB000,0xB800,0xC000,0xC800]){ el('line',{x1:L,x2:R,y1:Y(a),y2:Y(a),stroke:'var(--line)'},s); el('text',{x:L-6,y:Y(a)+4,'font-size':11,'text-anchor':'end',fill:'var(--muted)'},s,hex(a,4)); }
+  for(let f=7200;f<=7270;f+=10){ el('text',{x:X(f),y:B+16,'font-size':11,'text-anchor':'middle',fill:'var(--muted)'},s,f.toLocaleString()); }
+  el('text',{x:4,y:12,'font-size':11.5,fill:'var(--muted)',style:'font-family:var(--f-body)'},s,'読む番地（バンク内）');
+  el('text',{x:(L+R)/2,y:B+36,'font-size':11.5,'text-anchor':'middle',fill:'var(--muted)',style:'font-family:var(--f-body)'},s,'フレーム');
+  // ending target
+  el('line',{x1:L,x2:R,y1:Y(0xB476),y2:Y(0xB476),stroke:'var(--hot)','stroke-dasharray':'4 4'},s);
+  el('text',{x:R-4,y:Y(0xB476)+16,'font-size':11.5,'text-anchor':'end',fill:'var(--hot)'},s,'$1B:B476  40 70');
+  // presses
+  for(const st of STEPS){ if(st[1]==='auto')continue; const c=st[1]==='x'?'var(--hot)':'var(--accent)';
+    el('line',{x1:X(st[0]),x2:X(st[0]),y1:T,y2:B,stroke:c,'stroke-opacity':.35},s);
+    el('text',{x:X(st[0]),y:T-6,'font-size':11.5,'text-anchor':'middle',fill:c,'font-weight':600},s,st[2]); }
+  // trace
+  for(let i=0;i<TR.length-1;i++){ const p=TR[i],q=TR[i+1]; const a=p[2]*256+p[3], b=q[2]*256+q[3]; const c=p[1]===26?'var(--accent)':'var(--bank2)';
+    el('line',{x1:X(p[0]),y1:Y(a),x2:X(q[0]),y2:Y(a-256),stroke:c,'stroke-width':2.5,'stroke-linecap':'round'},s);
+    if(Math.abs(b-(a-256))>300) el('line',{x1:X(q[0]),y1:Y(a-256),x2:X(q[0]),y2:Y(b),stroke:'var(--muted)','stroke-dasharray':'2 3'},s); }
+  const last=TR[TR.length-1]; el('circle',{cx:X(7278),cy:Y(0xB476),r:5,fill:'var(--hot)'},s);
+  for(const [f,a,t] of [[7224,0xB825,'スクリプト0x8B'],[7238,0xC099,'スクリプト0xA2'],[7261,0xC673,'スクリプト0x2A2（$1B）']])
+    el('text',{x:X(f)+5,y:Y(a)-6,'font-size':11.5,fill:'var(--ink)',style:'font-family:var(--f-body)'},s,t);
+  const cur=el('line',{x1:0,x2:0,y1:T,y2:B,stroke:'var(--count)','stroke-width':2,visibility:'hidden'},s);
+  const tb=document.querySelector('#tasTable tbody');
+  STEPS.forEach((st,i)=>{ const tr=document.createElement('tr'); tr.className='pick'; tr.tabIndex=0;
+    tr.innerHTML='<td style="white-space:nowrap"><span class="mono">'+st[0].toLocaleString()+'</span> <span class="tag '+st[1]+'">'+st[2]+'</span></td><td class="mono" style="white-space:nowrap">'+st[3]+'</td><td>'+st[4]+'</td>';
+    const pick=()=>{ tb.querySelectorAll('tr').forEach(r=>r.classList.remove('sel')); tr.classList.add('sel'); cur.setAttribute('x1',X(st[0])); cur.setAttribute('x2',X(st[0])); cur.setAttribute('visibility','visible') };
+    tr.onclick=pick; tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}; tb.appendChild(tr); });
+})();
+})();
+(function(){
+const Q=[
+["レイディバグは、港で追い返されるイベントを10回繰り返すうちに、読みかけのスクリプトのアドレスを記録したメモが、スタックに積み重なることで起きる。最初のメモを1枚目と数えると、11枚目のメモがタイマーと同じアドレスに書き込まれるため、本来とは別のアドレスをスクリプトとして読んでしまう。",false,"前半は正しく、まちがっているのは枚数です。タイマーと同じ場所に書かれるのは、11枚目ではなく12枚目のメモです。追い返し10回ぶんの10枚のほかに、10回目の途中でさらに2枚積まれます。","<ol><li><b>1〜9回目の追い返し</b>：1回につき、スクリプト0x2E8のメモが1枚残ります。9回目が終わった時点で9枚です。</li><li><b>10回目・スクリプト0x2E8</b>：10回目のイベントが始まり、スクリプト0x2E8のメモが10枚目になります。</li><li><b>10回目・スクリプト0x173</b>：スクリプト0x2E8が「船で去る」スクリプト0x173を呼び、11枚目が積まれます。ここまでは1〜9回目と同じで、まだ何も起きません。</li><li><b>10回目・スクリプト0x194</b>：スクリプト0x173がスクリプト0x194を呼び、12枚目が積まれます。この12枚目の置き場所（$12F4〜）が、タイマー（$12F5・$12F6）と重なっています。</li></ol><p>1〜9回目でもスクリプト0x194は呼ばれていますが、そのときはまだ枚数が少ないので、タイマーには届きません。ゲーム内部で入れ子の深さを表す変数（$129B）は0から数えるので、12枚目のときの値は11です。「11」という数字を見かけたら、こちらの数え方だと考えてください。</p>","枚数の内訳を見る"],
+["タイマーは、ふだん1から3600までの値をとる。したがって、レイディバグ発火後、最初のボタン待ち状態においては、ボタンを押すフレームによって3600通りに分岐する可能性がある。",false,"発火の瞬間にタイマーはスクリプトのアドレスで上書きされ、最初の待ちは必ず 0x1AB8（6,840）から始まります。1まで減るまでの約1分54秒のあいだに読める場所は、バンク$00〜$1Bの各128区画で3,584通りです。3600は、ふだんタイマーが1周する長さです（1の次は3600に戻ります）。なお、最初の待ちは「何か押せば進む」待ちで、押したボタンの種類は見ていないため、どのボタンを押しても同じ動きになります。ボタンの種類で分かれるのは、選択肢待ちなど、そのあとの待ちです。<br>注意：読み始める場所は3,584通りでも、その後の結果まで3,584通りに決まるわけではありません。下の検算のとおり、ほとんどの区画はタイマーが384フレーム離れて2回通り、同じ場所から読み始める押し方が2つあります。また、タイマーが周回して同じ値に戻ったとき（3,600フレーム後）に押しても、同じ場所から読み始めます。そのように同じ場所から読み始めた場合であっても、音のCPUの状態などによって途中で1フレームのずれが入り、それに連動して12枚目のメモの読む場所も256バイトずれて、別の結果になることがあります。","<ol><li><b>押せるフレーム数</b>：タイマーは0x1AB8から毎フレーム1ずつ減り、押下は2フレーム後から受け付けられます。押した瞬間の値Tは0x1AB6から1までの6,838通りです。</li><li><b>値から読む場所へ</b>：Tを上位バイトbと下位バイトhに分けます。h≧0x80なら「バンクb・上位h」をそのまま読み、h＜0x80なら「バンクb＋1・上位h＋0x80」に直されます。区画内の位置（下位バイト）は常に0x18です。</li><li><b>そのまま読む区画</b>：b＝0x00〜0x19の26バンクは各128区画。b＝0x1Aは上限が0x1AB6なので、0x80〜0xB6の55区画だけです。</li><li><b>直されて読む区画</b>：b＝0x00〜0x1Aのそれぞれで128通りあり、バンク0x01〜0x1Bの27バンクの各128区画に届きます。</li><li><b>重なりを除く</b>：バンク$01〜$1Aでは3と4が同じ区画を指します。まとめると、$00が128、$01〜$19が各128、$1Aが128（55区画は両方から、残り73区画は4だけ）、$1Bが128です。</li><li><b>合計</b>：28バンク×128区画＝3,584通り。</li></ol><p>検算：ほとんどの区画は「そのまま」と「直されて」の2回通ります。1回だけなのは$00の128、$1Bの128、$1Aの73、それに$01:80xxの1区画で、計330区画です（$01:80xxのもう一方の通り道はタイマー0にあたりますが、タイマーは0になりません）。したがって3,584×2−330＝6,838フレームとなり、1と合います。</p><p>1まで減ったあとの2周目以降（0x0E10から3,600フレーム）は、同じ計算で1,937通りです。すべて1周目に含まれます。</p>"],
+["タイマーの値が 0x1A34 の場合と 0x1BB4 の場合は、どちらも $1B:B4xx を読む。",true,"下位バイトが0x80未満のときは「上位＋1、下位＋0x80」に直されます。0x1A34 は $1B:B4xx に直されるので、0x1BB4 と同じ場所になります。","<ol><li><b>タイマーと読む場所の対応</b>：タイマーは2バイトで、上位バイトが「バンク」、下位バイトが「読む場所の上位バイト」として使われます（3章の図）。</li><li><b>0x1BB4 の場合</b>：バンク1B、上位B4。そのまま $1B:B4xx を読みます。</li><li><b>0x1A34 の場合</b>：バンク1A、上位34で、そのままなら $1A:34xx です。ところが、各バンクの下半分（0000〜7FFF）にはROMがありません。</li><li><b>補正</b>：読む場所を1バイト進める処理（$00:A3D3）は、上位バイトが0x80未満だと「上位に0x80を足し、バンクを1増やす」ようになっています。34＋80＝B4、1A＋1＝1B で、<wbr>$1B:B4xx になります。</li></ol><p>この補正は、もともとスクリプトがバンクの終わり（FFFF）を越えて次のバンクの先頭（8000）へ続くときのための処理だと考えられます。バグ中は、タイマーが減って上位バイトが80を下回ったときにも同じ処理が働きます。4章のグラフがのこぎり形になり、RAMが読まれないの（Q9）も、この補正のためです。</p><p>TASが最後に $1B:B476 を読むときのタイマーは 0x1BB4 です（$1B:C275 で止まり、0x1BC2から14フレーム待つ）。0x1A34 のほうから同じ場所に入る経路は、仕組みからの計算で、実際には試していません。</p>","補正の仕組みを見る"],
+["10回目の追い返しでスクリプト0x194のアドレスが書き込まれた直後のタイマーの値は、ゲームを始めてからそこまでにかかった時間によって変わる。",false,"書き込まれた直後の値は、いつでも 0x1AFF です。12枚目のメモがタイマーの上に書かれ、それまでの値が消えるためです。書かれるのは呼ばれたスクリプト（0x194）のアドレスなので、毎回同じ値になります。2フレーム後に最初のボタン待ちに入った時点では、必ず 0x1AB8 です。その先で読む場所は、ボタン待ちに入ってから何フレーム目にボタンを押すかだけで決まります。"],
+["12枚目のメモでスクリプトを読んでいる途中、<wbr>$1A:ABB7 にあるジャンプ命令の1バイト目 02 を読んだ。ROMには、すぐ隣の $1A:ABB8 に A8、少し離れた $1A:A9B8 に A2 が書かれている。このとき、ジャンプ先はスクリプト0x2A8である。",false,"ジャンプ先はスクリプト0x2A2です。2バイト目を読むのは2フレーム後で、その間に読む場所の上位バイトが AB から A9 に下がります。読まれるのは隣の $1A:ABB8 ではなく $1A:A9B8 で、そこに書かれた A2 が2バイト目になります。12枚目以外のメモで同じ命令を読んだ場合は、ずれが起きないので、スクリプト0x2A8になります。","<ol><li><b>1バイト目を読む</b>：$1A:ABB7 から 02 を読みます。スクリプト番号は 0x200〜0x2FF のどれかに決まります。</li><li><b>2フレーム待つ</b>：画面の更新を待つ間に、タイマーが2回減ります。12枚目のメモでは、読む場所の上位バイトが AB → AA → A9 と下がります。</li><li><b>2バイト目を読む</b>：読む場所を1つ進めるので、下位バイトは B7＋1＝B8。上位は A9 なので、読まれるのは $1A:A9B8 です。そこに書かれているのは A2 です。</li><li><b>スクリプト番号を作る</b>：1バイト目×256＋2バイト目＝0x02×256＋0xA2＝0x2A2。</li><li><b>ジャンプする</b>：スクリプトの一覧表を0x2A2で引くと、先頭アドレスは $1B:C669 です。12枚目のメモの「読む場所」が、このアドレスに書き換えられます。</li></ol><p>これは、TASが3回目のジャンプで実際に使っている場所です（7,258Fに1バイト目、7,260Fに2バイト目）。このジャンプでバンク$1Bに入り、18フレーム後にエンディング命令を読みます。</p>","読む場所の動きを見る"],
+["最初の誤動作（本来とは別の場所を読むこと）は、暗転したあとで初めてボタンを押した瞬間に起こる。",false,"最初の誤動作は、ボタンを押す前に、スクリプト0x194の最後のジャンプ命令 00 FF で起きます。1バイト目の 00 を読んだあと2フレーム待つ間に、読む場所が512バイト手前にずれます。2バイト目は、本来の $1A:FF7F（値は FF）ではなく $1A:FD7F（値は 8F）から読まれ、命令は 00 8F として実行されます。その結果、終了だけのスクリプト0xFFではなく、無関係なスクリプト0x8Fにジャンプします。スクリプト0x8Fは「（名前）しんじてたよ」を書いてボタン待ちで止まり、これが暗転後の最初のボタン待ちになります。ここまでが7,195〜7,197Fの3フレームで、ボタン操作なしに進みます。"],
+["ボタン待ちで止まっているあいだ、次に読む場所は毎フレーム256バイトずつ手前へ移る。",true,"タイマーは毎フレーム1ずつ減り、その下位バイトが読む場所の上位バイトになっているためです。区画の中での位置（下位バイト）は変わりません。例外は2つあります。ずれた先がバンクの下半分に入るときは補正がかかって次のバンクの上半分へ送られ、タイマーが1の次に3,600へ戻るときは256バイトではない飛び方をします。"],
+["ボタン待ちでは、AボタンとXボタンのどちらを押すかで、読む場所が変わる。",false,"ボタン待ちでは、どのボタンでも同じ場所を読みます。Xが効くのは別の場面で、ウィンドウが開く途中の決まったフレームにXを押していると、開く時間が6フレームから5フレームに縮みます。"],
+["バグ中は、12枚目のメモの読む場所をタイマーでずらして、主人公の名前や所持品などRAMの内容を、イベントのスクリプトとして読ませることができる。",false,"メモの読む場所は必ずROMの中に補正されます。上位バイトが0x80未満なら、次のバンクの上半分へ送られるためです。これはイベントのスクリプトの話です。処理スクリプトがRAMから読み始める場合や、CPUがRAMの上の命令を実行する場合は別の現象で、10・11章で扱っています。"],
+["エンディングを始める命令 40 70 は、スクリプトのあるバンク（$1A〜$1C）の中に1か所しかない。",false,"8か所あります（ROM全体では、同じ2バイトの並びは52か所あります。ただし、その大半はスクリプトではないデータやプログラムの中の偶然の並びです）。TASが使っているのはそのうちの $1B:B476 で、本物のエンディングスクリプト（0x277）の最後の2バイトです。"]
+];
+const ol=document.getElementById('quiz'), sc=document.getElementById('qScore'); let done=0, right=0;
+function build(){ ol.textContent=''; done=0; right=0; sc.textContent='0 / '+Q.length+' 問に回答';
+  Q.forEach(q=>{ const li=document.createElement('li');
+    const st=document.createElement('div'); st.className='st'; st.textContent=q[0];
+    const ox=document.createElement('div'); ox.className='btns ox';
+    const ans=document.createElement('div'); ans.className='ans'; ans.hidden=true;
+    [['○',true],['×',false]].forEach(o=>{ const b=document.createElement('button'); b.textContent=o[0]; b.setAttribute('aria-label',o[1]?'正しい':'まちがい'); b.setAttribute('aria-pressed','false');
+      b.onclick=()=>{ if(!ans.hidden) return; b.setAttribute('aria-pressed','true'); ox.querySelectorAll('button').forEach(x=>x.disabled=true);
+        const ok=o[1]===q[1]; li.classList.add(ok?'ok':'ng'); done++; if(ok) right++;
+        const v=document.createElement('b'); v.className='v'; v.textContent=(ok?'正解':'不正解')+'（答えは'+(q[1]?'○':'×')+'）';
+        ans.appendChild(v); ans.appendChild(document.createTextNode(q[2]));
+        if(q[3]){ const d=document.createElement('details'); const sm=document.createElement('summary'); sm.textContent=q[4]||'計算をステップごとに見る'; const bd=document.createElement('div'); bd.innerHTML=q[3]; d.appendChild(sm); d.appendChild(bd); ans.appendChild(d); }
+        ans.hidden=false;
+        sc.textContent=done+' / '+Q.length+' 問に回答、'+right+' 問正解'; };
+      ox.appendChild(b); });
+    li.appendChild(st); li.appendChild(ox); li.appendChild(ans); ol.appendChild(li); }); }
+document.getElementById('qReset').onclick=build; build();
+})();
+</script>
+
+</body>
+</html>
