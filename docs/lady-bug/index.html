@@ -572,11 +572,11 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <p>画面が真っ暗なのは、直前の演出で画面の明るさが0にされたままだからです。エミュレーターで明るさだけを元に戻すと、裏で描かれている画面が見えます。</p>
   <figure class="fig">
     <img id="blackout" alt="左は実際の画面で真っ暗。右は明るさだけを固定した画面で、港の地図とセリフのウィンドウが見え、ボタンを押すたびに文字が書き足されていく。" style="width:100%;image-rendering:pixelated;border-radius:6px" src="img/blackout.gif">
-    <figcaption>左が実際の画面、右が明るさだけを固定した画面です（7,140F〜7,330Fは1/4倍速、その後のエンディングは4倍速）。下の帯は入力で、上の段がA、下の段がX、白い線がいまのフレーム、色の濃い範囲が暗転中です。</figcaption>
+    <figcaption>左が実際の画面、右が明るさだけを固定した画面です（7,123F〜7,313Fは1/4倍速、その後のエンディングは4倍速）。下の帯は入力で、上の段がA、下の段がX、白い線がいまのフレーム、色の濃い範囲が暗転中です。</figcaption>
   </figure>
   <p>追い返しのセリフ「ここは だめだ！ ゴドンゴにまわろう」のウィンドウが残ったまま、ボタンを押すたびに、読み違えたスクリプトの文字がその続きに書き足されていきます。「ありがとう しんじてたよ」「イスマス城が‥‥」「あのおとぎばなしの」「騎士団のため」と、別々のセリフの断片が並び、行が送られます。</p>
-  <p>7,264Fには2つ目のウィンドウが開いて「ん」と出ます（上の表の7,264Fの行）。7,278FのAでエンディングに入ると、実際の画面がまだ暗いうちから、背景がすでに描かれています。</p>
-  <p>明るさを固定しても、暗転中を含む7,289Fまでのほぼ全フレームで、ゲーム内のメモリは実際のTASと一致しました。違いが出たのは、エンディングに入った直後の2フレームの数バイトだけです。</p>
+  <p>7,247Fには2つ目のウィンドウが開いて「ん」と出ます（上の表の7,247Fの行）。7,261FのAでエンディングに入ると、実際の画面がまだ暗いうちから、背景がすでに描かれています。</p>
+  <p>明るさを固定しても、暗転中から動画の最後の7,945Fまで、すべてのフレームでゲーム内のメモリ（WRAM）は実際のTASと一致しました。明るさは、画面を消している間（強制ブランク）には触らず、それ以外のときだけ最大にしています。</p>
 </section>
 
 <section>
@@ -590,7 +590,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <thead><tr><th>副命令</th><th>飛び先</th><th>始まる場面</th></tr></thead>
       <tbody>
         <tr><td><code>40 70</code></td><td class="mono">$03:800F</td><td>風景とスタッフロール</td></tr>
-        <tr><td><code>40 6F</code></td><td class="mono">$03:800C</td><td>城と港の会話（エピローグ）。無入力のまま進み、エピローグのスクリプトの最後にある <code>40 70</code>（$1B:B1BE）を読んで、そこから先に読む命令は <code>40 70</code> と同じになる（流れる速さは変わることがある。下の「実際に届いた入口」を参照）。$1A:BB57 の経路では、7,289Fに <code>40 6F</code> を読み、710フレーム後の7,999Fにこの <code>40 70</code> を読む</td></tr>
+        <tr><td><code>40 6F</code></td><td class="mono">$03:800C</td><td>城と港の会話（エピローグ）。無入力のまま進み、エピローグのスクリプトの最後にある <code>40 70</code>（$1B:B1BE）を読んで、そこから先に読む命令は <code>40 70</code> と同じになる（流れる速さは変わることがある。下の「実際に届いた入口」を参照）。$1A:BB57 の経路では、7,281Fに <code>40 6F</code> を読み、716フレーム後の7,997Fにこの <code>40 70</code> を読む</td></tr>
       </tbody>
     </table></div>
     <p class="small">ムービーの長さは最後の入力で決まるので、どちらの入口も同じ条件で比べられます。この並びがある場所に読む場所を合わせれば、エンディングが始まります。読む場所は直接指定できないので、「決まった下位バイトのボタン待ちに止まる」ことが本質的な条件です。止まったあとは、待つフレーム数で上位バイトを合わせます。ただし、その待ちに入った時点のタイマーから下がっていく途中に、狙う場所が来る場合に限ります（下の表の条件2）。</p>
@@ -606,31 +606,32 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <p>たとえば $1B:B476 を狙う場合の候補は5か所です（$1A:8775、<wbr>$1A:CF75、<wbr>$1B:8175、<wbr>$1B:8C75、<wbr>$1B:C275）。TASが使ったのは最後の1つです。</p>
     <p>ただし、候補の <code>12</code> で止まっても、それが12枚目のメモでなければ読む場所はタイマーでずれず、待っても狙えません。右端の列は、その候補で12枚目のメモのまま止まったことがあるものです。</p>
     <ul class="plain">
-      <li><b>括弧つき</b>：1回だけ押した場合（1回目の押下は7,198〜17,640F）に初めて止まった、1回目の押下のフレームです。</li>
-      <li><b>括弧なし</b>：2回以上押す経路で止まったものです。下の「実際に届いた入口」の経路が止まった候補も、ここに入れています。</li>
-      <li><b>「—」や載っていない候補</b>：届かないと決まったわけではありません。2回以上押す経路は、すべては確かめていません（TASは $1B:C275 に、何回か押して12,033Fより早く止まっています）。</li>
+      <li><b>括弧つき</b>：1回だけ押した場合（1回目の押下は7,181〜17,623F）に初めて止まった、1回目の押下のフレームです。</li>
+      <li><b>括弧なし</b>：2回以上押す経路で止まったものです。AとXを押していく探索（押下は7,300Fまで）で止まったものと、下の「実際に届いた入口」の経路が止まったものを入れています。</li>
+      <li><b>「—」や載っていない候補</b>：届かないと決まったわけではありません。2回以上押す経路は、すべては確かめていません（TASは $1B:C275 に、何回か押して12,016Fより早く止まっています）。</li>
     </ul>
     <div class="scroll"><table>
       <thead><tr><th>狙う場所</th><th>並び</th><th>必要な下位バイト</th><th>候補（$1A）</th><th>候補（$1B）</th><th>候補（$1C）</th><th>12枚目のメモで止まった候補</th></tr></thead>
       <tbody>
-        <tr><td class="mono">$1A:BB57</td><td><code>40 6F</code></td><td class="mono">56</td><td class="n">4</td><td class="n">1</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:A056（9,215F〜）</span><br><span style="white-space:nowrap">$1A:CB56</span></td></tr>
-        <tr><td class="mono">$1A:E3F8</td><td><code>40 70</code></td><td class="mono">F7</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1B:91F7</span></td></tr>
-        <tr><td class="mono">$1B:AE33</td><td><code>40 70</code></td><td class="mono">32</td><td class="n">4</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:8332（7,950F〜）</span><br><span style="white-space:nowrap">$1A:8632（9,184F〜）</span><br><span style="white-space:nowrap">$1B:E432</span></td></tr>
-        <tr><td class="mono">$1B:AF88</td><td><code>40 70</code></td><td class="mono">87</td><td class="n">4</td><td class="n">0</td><td class="n">3</td><td class="mono small"><span style="white-space:nowrap">$1C:8387</span></td></tr>
-        <tr><td class="mono">$1B:B0B3</td><td><code>40 70</code></td><td class="mono">B2</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:B6B2（7,387F〜）</span></td></tr>
-        <tr><td class="mono">$1B:B0B3<br><span class="muted small">1つ手前の $1B:B0B2 から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">B1</td><td class="n">2</td><td class="n">4</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:90B1（10,980F〜）</span><br><span style="white-space:nowrap">$1B:A7B1（7,908F〜）</span><br><span style="white-space:nowrap">$1B:DCB1（10,444F〜）</span><br><span style="white-space:nowrap">$1B:B6B1</span></td></tr>
-        <tr><td class="mono">$1B:B1BE</td><td><code>40 70</code></td><td class="mono">BD</td><td class="n">5</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:8EBD（10,979F〜）</span></td></tr>
-        <tr><td class="mono">$1B:B1BE<br><span class="muted small">1つ手前の $1B:B1BD から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">BC</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:A8BC（8,483F〜）</span></td></tr>
-        <tr><td class="mono">$1B:B1BE<br><span class="muted small">$1B:B3BD から2フレームずれて着地</span></td><td><code>15</code></td><td class="mono">BC</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:A8BC（8,483F〜）</span></td></tr>
-        <tr><td class="mono">$1B:B1BE<br><span class="muted small">$1B:B3BC から2フレームずれて着地</span></td><td><code>F1</code> <code>15</code></td><td class="mono">BB</td><td class="n">4</td><td class="n">2</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1B:E6BB（9,957F〜）</span></td></tr>
-        <tr><td class="mono">$1B:B1BE<br><span class="muted small">$1B:B7BD から6フレームずれて着地</span></td><td><code>3F</code> <code>2C</code> <code>A8</code> <code>B3</code> <code>A2</code></td><td class="mono">B8</td><td class="n">3</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1B:C0B8</span></td></tr>
-        <tr><td class="mono">$1B:B280</td><td><code>40 70</code></td><td class="mono">7F</td><td class="n">2</td><td class="n">5</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:C77F（7,395F〜）</span><br><span style="white-space:nowrap">$1B:E07F（8,755F〜）</span></td></tr>
-        <tr><td class="mono">$1B:B280<br><span class="muted small">1つ手前の $1B:B27F から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">7E</td><td class="n">5</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:807E（13,756F〜）</span><br><span style="white-space:nowrap">$1A:E47E（10,139F〜）</span><br><span style="white-space:nowrap">$1B:C77E</span></td></tr>
-        <tr><td class="mono">$1B:B3C2</td><td><code>40 70</code></td><td class="mono">C1</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="muted small">—</td></tr>
-        <tr><td class="mono">$1B:B3C2<br><span class="muted small">1つ手前の $1B:B3C1 から</span></td><td><code>60</code> <code>40 70</code></td><td class="mono">C0</td><td class="n">5</td><td class="n">2</td><td class="n">2</td><td class="mono small"><span style="white-space:nowrap">$1A:C4C0（8,758F〜）</span><br><span style="white-space:nowrap">$1C:8EC0（12,083F〜）</span></td></tr>
-        <tr><td class="mono">$1B:B476</td><td><code>40 70</code><br><span class="muted small">TAS</span></td><td class="mono">75</td><td class="n">2</td><td class="n">3</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:8775（7,322F〜）</span><br><span style="white-space:nowrap">$1B:8C75（9,378F〜）</span><br><span style="white-space:nowrap">$1B:C275（12,033F〜）</span></td></tr>
-        <tr><td class="mono">$1B:B476<br><span class="muted small">1つ手前の $1B:B475 から</span></td><td><code>70</code> <code>40 70</code></td><td class="mono">74</td><td class="n">4</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:FB74（12,884F〜）</span></td></tr>
-        <tr><td class="mono">$1D:CE4D</td><td><code>40 6F</code><br><span class="muted small">データの中の偶然の並び</span></td><td class="mono">4C</td><td class="n">2</td><td class="n">1</td><td class="n">1</td><td class="muted small">—</td></tr>
+        <tr><td class="mono">$1A:BB57</td><td><code>40 6F</code></td><td class="mono">56</td><td class="n">4</td><td class="n">1</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:CB56</span></td></tr>
+        <tr><td class="mono">$1A:BB57<br><span class="muted small">$1A:BD56 から2フレームずれて着地</span></td><td><code>15</code></td><td class="mono">55</td><td class="n">4</td><td class="n">1</td><td class="n">2</td><td class="mono small"><span style="white-space:nowrap">$1A:9A55</span><br><span style="white-space:nowrap">$1A:BD55</span><br><span style="white-space:nowrap">$1A:C255</span><br><span style="white-space:nowrap">$1B:E655</span></td></tr>
+        <tr><td class="mono">$1A:E3F8</td><td><code>40 70</code></td><td class="mono">F7</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:AFF7</span><br><span style="white-space:nowrap">$1A:B5F7</span></td></tr>
+        <tr><td class="mono">$1B:AE33</td><td><code>40 70</code></td><td class="mono">32</td><td class="n">4</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:8332（10,535F〜）</span><br><span style="white-space:nowrap">$1A:8632（9,167F〜）</span><br><span style="white-space:nowrap">$1A:C232</span><br><span style="white-space:nowrap">$1A:D732</span><br><span style="white-space:nowrap">$1B:E432</span><br><span style="white-space:nowrap">$1B:F132</span></td></tr>
+        <tr><td class="mono">$1B:AF88</td><td><code>40 70</code></td><td class="mono">87</td><td class="n">4</td><td class="n">0</td><td class="n">3</td><td class="mono small"><span style="white-space:nowrap">$1A:9B87</span><br><span style="white-space:nowrap">$1A:C287</span><br><span style="white-space:nowrap">$1A:C987</span><br><span style="white-space:nowrap">$1C:8387</span></td></tr>
+        <tr><td class="mono">$1B:B0B3</td><td><code>40 70</code></td><td class="mono">B2</td><td class="n">2</td><td class="n">0</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:B6B2</span></td></tr>
+        <tr><td class="mono">$1B:B0B3<br><span class="muted small">1つ手前の $1B:B0B2 から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">B1</td><td class="n">2</td><td class="n">4</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:90B1（10,963F〜）</span><br><span style="white-space:nowrap">$1A:89B1</span><br><span style="white-space:nowrap">$1B:DCB1</span></td></tr>
+        <tr><td class="mono">$1B:B1BE</td><td><code>40 70</code></td><td class="mono">BD</td><td class="n">5</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:8EBD（10,962F〜）</span><br><span style="white-space:nowrap">$1A:9ABD</span><br><span style="white-space:nowrap">$1A:F9BD</span></td></tr>
+        <tr><td class="mono">$1B:B1BE<br><span class="muted small">1つ手前の $1B:B1BD から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">BC</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:A8BC（8,466F〜）</span><br><span style="white-space:nowrap">$1A:9FBC</span><br><span style="white-space:nowrap">$1B:D5BC</span></td></tr>
+        <tr><td class="mono">$1B:B1BE<br><span class="muted small">$1B:B3BD から2フレームずれて着地</span></td><td><code>15</code></td><td class="mono">BC</td><td class="n">3</td><td class="n">1</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:A8BC（8,466F〜）</span><br><span style="white-space:nowrap">$1A:9FBC</span><br><span style="white-space:nowrap">$1B:D5BC</span></td></tr>
+        <tr><td class="mono">$1B:B1BE<br><span class="muted small">$1B:B3BC から2フレームずれて着地</span></td><td><code>F1</code> <code>15</code></td><td class="mono">BB</td><td class="n">4</td><td class="n">2</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:89BB</span><br><span style="white-space:nowrap">$1A:9FBB</span><br><span style="white-space:nowrap">$1A:ADBB</span><br><span style="white-space:nowrap">$1B:D8BB</span><br><span style="white-space:nowrap">$1B:E6BB</span></td></tr>
+        <tr><td class="mono">$1B:B1BE<br><span class="muted small">$1B:B7BD から6フレームずれて着地</span></td><td><code>3F</code> <code>2C</code> <code>A8</code> <code>B3</code> <code>A2</code></td><td class="mono">B8</td><td class="n">3</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1B:C0B8（13,614F〜）</span><br><span style="white-space:nowrap">$1A:BFB8</span><br><span style="white-space:nowrap">$1B:E9B8</span></td></tr>
+        <tr><td class="mono">$1B:B280</td><td><code>40 70</code></td><td class="mono">7F</td><td class="n">2</td><td class="n">5</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:BC7F</span><br><span style="white-space:nowrap">$1A:C77F</span><br><span style="white-space:nowrap">$1B:C47F</span><br><span style="white-space:nowrap">$1B:E07F</span><br><span style="white-space:nowrap">$1B:EE7F</span><br><span style="white-space:nowrap">$1B:FD7F</span></td></tr>
+        <tr><td class="mono">$1B:B280<br><span class="muted small">1つ手前の $1B:B27F から</span></td><td><code>80</code> <code>40 70</code></td><td class="mono">7E</td><td class="n">5</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:807E</span><br><span style="white-space:nowrap">$1A:AB7E</span><br><span style="white-space:nowrap">$1A:DF7E</span><br><span style="white-space:nowrap">$1A:E47E</span><br><span style="white-space:nowrap">$1B:C77E</span></td></tr>
+        <tr><td class="mono">$1B:B3C2</td><td><code>40 70</code></td><td class="mono">C1</td><td class="n">1</td><td class="n">0</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1A:B5C1</span></td></tr>
+        <tr><td class="mono">$1B:B3C2<br><span class="muted small">1つ手前の $1B:B3C1 から</span></td><td><code>60</code> <code>40 70</code></td><td class="mono">C0</td><td class="n">5</td><td class="n">2</td><td class="n">2</td><td class="mono small"><span style="white-space:nowrap">$1A:C4C0（8,741F〜）</span><br><span style="white-space:nowrap">$1A:FCC0</span><br><span style="white-space:nowrap">$1B:EFC0</span><br><span style="white-space:nowrap">$1C:8EC0</span></td></tr>
+        <tr><td class="mono">$1B:B476</td><td><code>40 70</code><br><span class="muted small">TAS</span></td><td class="mono">75</td><td class="n">2</td><td class="n">3</td><td class="n">0</td><td class="mono small"><span style="white-space:nowrap">$1B:C275（12,016F〜）</span><br><span style="white-space:nowrap">$1A:8775</span><br><span style="white-space:nowrap">$1A:CF75</span><br><span style="white-space:nowrap">$1B:8C75</span></td></tr>
+        <tr><td class="mono">$1B:B476<br><span class="muted small">1つ手前の $1B:B475 から</span></td><td><code>70</code> <code>40 70</code></td><td class="mono">74</td><td class="n">4</td><td class="n">2</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:FB74（12,867F〜）</span><br><span style="white-space:nowrap">$1A:9674</span><br><span style="white-space:nowrap">$1A:F174</span></td></tr>
+        <tr><td class="mono">$1D:CE4D</td><td><code>40 6F</code><br><span class="muted small">データの中の偶然の並び</span></td><td class="mono">4C</td><td class="n">2</td><td class="n">1</td><td class="n">1</td><td class="mono small"><span style="white-space:nowrap">$1A:C04C</span></td></tr>
       </tbody>
     </table></div>
   </figure>
@@ -639,8 +640,8 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li><b>$1A:BB57</b>：本物のスクリプトの中にある <code>40 6F</code> です（直前は暗転とウィンドウを閉じる命令）。</li>
       <li><b>$1B:B476</b>：本物のエンディング演出のスクリプト（0x277）の最後にある <code>40 70</code> です。</li>
       <li><b>「1つ手前から」の行</b>：<code>40</code> の1つ手前のバイト（文字1つ分の命令）を同じフレームのうちに読み終えて、<code>40</code> に届く入り方です。</li>
-      <li><b>「2フレームずれて着地」の行</b>：2フレームかかる命令 <code>15</code> を読み終えたときに読む場所が0x200ずれて、ちょうど <code>40</code> の位置に着く入り方です。同じボタン待ちから $1B:B1BD を狙うより、最後の入力が2フレーム早く済みます。</li>
-      <li><b>「6フレームずれて着地」の行</b>：押したあと、$1B:B7B9〜B7BD の文字をまとめて読みます。最初の文字（<code>3F</code> <code>2C</code>）でウィンドウを開く処理が入り、6フレーム止まります（閉じたウィンドウへの最初の1文字。6章の表）。その間に読む場所が0x600ずれて、ちょうど <code>40</code> の位置に着く入り方です。下の「実際に届いた入口」の $1B:B1BE の経路はこれで、$1B:C0B8 のボタン待ちに止まり、7,353FのAで入ります。</li>
+      <li><b>「2フレームずれて着地」の行</b>：2フレームかかる命令 <code>15</code> を読み終えたときに読む場所が0x200ずれて、ちょうど <code>40</code> の位置に着く入り方です。同じボタン待ちから $1B:B1BD を狙うより、最後の入力が2フレーム早く済みます。$1A:BB57 の「$1A:BD56 から」の行も同じ形で、コラムに書いたフラグOFFの経路がこれです。</li>
+      <li><b>「6フレームずれて着地」の行</b>：押したあと、$1B:B7B9〜B7BD の文字をまとめて読みます。最初の文字（<code>3F</code> <code>2C</code>）でウィンドウを開く処理が入り、6フレーム止まります（閉じたウィンドウへの最初の1文字。6章の表）。その間に読む場所が0x600ずれて、ちょうど <code>40</code> の位置に着く入り方です。下の「実際に届いた入口」の $1B:B1BE の経路はこれで、$1B:C0B8 のボタン待ちに止まり、7,336FのAで入ります。</li>
     </ul>
     <p>同じ並びなら、どの場所に合わせても同じ処理が選ばれます。</p>
     <p>命令 <code>40</code> は次のバイトの最上位ビットを無視するので、<code>40 F0</code> は <code>40 70</code>、<code>40 EF</code> は <code>40 6F</code> と同じ処理が選ばれます。番号を2倍した下位8ビットが、どちらも同じになるためです（そのあとの状態まで同じになるとは限りません）。バンク$19〜$1Bにある <code>40 F0</code>・<code>40 EF</code> は <span class="mono">$19:942D</span> の1か所だけです。</p>
@@ -653,59 +654,59 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <p>少し手前に入っても、間の命令を読み進んで <code>40</code> に届く場合があります。ただし、途中でフレームを使う命令があると、読む場所がまたずれます。</p>
     <p>$1D:CE4D や、その数バイト手前の $1D:CE47〜CE49 から入る道もあります。しかし、12枚目のメモのずれは番地を下げる向きにしか進まないので、バンク$1Dには $1C のスクリプトへジャンプしてからでないと届きません。実際の押し方は見つかっていません。</p>
     <h3>確かめた押し方</h3>
-    <p>「1つ手前から」と「2フレームずれて着地」の行は、次の押し方で、エンディングの最後の画面まで進むことを確かめました。$1D:CE4D の行は、上に書いたとおり、押し方が見つかっていません。</p>
+    <p>「1つ手前から」と「ずれて着地」の行は、次の押し方で、エンディングの最後の画面まで進むことを確かめました。$1D:CE4D の行は、上に書いたとおり、押し方が見つかっていません。</p>
     <div class="scroll"><table>
       <tr><th>入る場所</th><th>止まるボタン待ち</th><th>Aを押すフレーム</th></tr>
-      <tr><td class="mono">$1B:B0B2</td><td class="mono">$1A:90B1</td><td>8章の $1B:B0B3 の経路</td></tr>
-      <tr><td class="mono">$1B:B27F</td><td class="mono">$1A:807E</td><td>13,756F・13,912F</td></tr>
-      <tr><td class="mono">$1B:B3C1</td><td class="mono">$1A:C4C0</td><td>8,758F・8,913F</td></tr>
-      <tr><td class="mono">$1B:B475</td><td class="mono">$1A:FB74</td><td>12,884F・13,091F</td></tr>
-      <tr><td class="mono">$1B:B1BD</td><td class="mono">$1A:A8BC</td><td>8,483F・8,606F</td></tr>
-      <tr><td class="mono">$1B:B3BD</td><td class="mono">$1A:A8BC</td><td>8,483F・8,604F</td></tr>
-      <tr><td class="mono">$1B:B3BC</td><td class="mono">$1B:E6BB</td><td>10,654F・10,737F</td></tr>
+      <tr><td class="mono">$1A:BD56</td><td class="mono">$1A:C255</td><td>コラムのフラグOFFの経路（最後は7,282F）</td></tr>
+      <tr><td class="mono">$1B:B0B2</td><td class="mono">$1A:90B1</td><td>10,963F・11,069F</td></tr>
+      <tr><td class="mono">$1B:B27F</td><td class="mono">$1A:807E</td><td>8章の $1B:B280 の経路（最後は7,307F）</td></tr>
+      <tr><td class="mono">$1B:B3C1</td><td class="mono">$1A:C4C0</td><td>8,741F・8,896F</td></tr>
+      <tr><td class="mono">$1B:B475</td><td class="mono">$1A:FB74</td><td>12,867F・13,074F</td></tr>
+      <tr><td class="mono">$1B:B1BD</td><td class="mono">$1A:A8BC</td><td>8,466F・8,589F</td></tr>
+      <tr><td class="mono">$1B:B3BD</td><td class="mono">$1A:A8BC</td><td>8,466F・8,587F</td></tr>
+      <tr><td class="mono">$1B:B3BC</td><td class="mono">$1A:89BB</td><td>7,192F・7,200F・7,203F・7,209F・7,214F・7,218F・7,222F・7,308F</td></tr>
+      <tr><td class="mono">$1B:B7B9</td><td class="mono">$1B:C0B8</td><td>8章の $1B:B1BE の経路（最後は7,336F）</td></tr>
     </table></div>
   <figure class="fig">
     <h3>方法①の実例：実際に届いた入口</h3>
-    <p class="small">TASが使う $1B:B476 のほかに、7か所の入口で実際に届く押し方を確かめました（<code>40 70</code> が6か所、<code>40 6F</code> が1か所）。最後の入力はどれもTAS（7,278F）より遅く、最も近いのは <code>40 6F</code> の $1A:BB57（7,289F、11フレーム差）です。表は最後の入力が早い順です。<br>押し方は、すべて押したフレームとボタンで書いています。フレームは入力ファイルの行の番号（0始まり）で、ここに書いたボタンを1フレームずつ押し、ほかのフレームは何も押しません。</p>
+    <p class="small">TASが使う $1B:B476 のほかに、8か所の入口で実際に届く押し方を確かめました（<code>40 70</code> が7か所、<code>40 6F</code> が1か所）。最後の入力はどれもTAS（7,261F）より遅く、最も近いのは <code>40 6F</code> の $1A:BB57（7,281F、20フレーム差）です。$1B:B3C2 は、7,279F版のときには届く押し方が見つかっていなかった入口です。表は最後の入力が早い順です。<br>押し方は、すべて押したフレームとボタンで書いています。フレームは入力ファイルの行の番号（0始まり）で、ここに書いたボタンを1フレームずつ押し、ほかのフレームは何も押しません。</p>
     <div class="scroll"><table>
       <thead><tr><th>入口</th><th>押し方（押したフレームとボタン）</th><th>押す回数</th><th>最後の入力（発火から）</th></tr></thead>
       <tbody>
-      <tr><td><span class="mono">$1B:B476</span><br><span class="muted small">40 70・TAS</span></td><td class="mono small">7,215F A、7,218F A、7,221F A、7,227F A、7,235F A、7,244F X、7,255F X、7,278F A</td><td class="n">8</td><td class="n">83<br><span class="muted small">TASでは7,278F</span></td></tr>
-      <tr><td><span class="mono">$1A:BB57</span><br><span class="muted small">40 6F</span></td><td class="mono small">7,231F X、7,239F B、7,247F X、7,249F X、7,251F A、7,259F X、7,261F A、7,262F X、7,264F A、7,265F X、7,272F A、7,289F A</td><td class="n">12</td><td class="n">94<br><span class="muted small">TASでは7,289F</span></td></tr>
-      <tr><td><span class="mono">$1B:B280</span><br><span class="muted small">40 70</span></td><td class="mono small">7,203F A、7,212F A、7,233F A、7,249F A、7,254F A、7,256F A、7,258F X、7,261F A、7,262F B、7,264F A、7,265F X、7,275F A、7,321F A</td><td class="n">13</td><td class="n">126<br><span class="muted small">TASでは7,321F</span></td></tr>
-      <tr><td><span class="mono">$1B:AE33</span><br><span class="muted small">40 70</span></td><td class="mono small">7,231F X、7,239F B、7,247F X、7,249F X、7,251F A、7,259F X、7,261F A、7,262F X、7,264F A、7,269F A、7,271F A、7,272F X、7,328F A</td><td class="n">13</td><td class="n">133<br><span class="muted small">TASでは7,328F</span></td></tr>
-      <tr><td><span class="mono">$1B:B0B3</span><br><span class="muted small">40 70</span></td><td class="mono small">7,209F A、7,217F A、7,226F A、7,328F A</td><td class="n">4</td><td class="n">133<br><span class="muted small">TASでは7,328F</span></td></tr>
-      <tr><td><span class="mono">$1B:AE33</span><br><span class="muted small">40 70・押す回数が最少</span></td><td class="mono small">7,205F A、7,251F A、7,336F A</td><td class="n">3</td><td class="n">141<br><span class="muted small">TASでは7,336F</span></td></tr>
-      <tr><td><span class="mono">$1B:B1BE</span><br><span class="muted small">40 70</span></td><td class="mono small">7,205F A、7,216F A、7,226F A、7,233F A、7,242F A、7,247F A、7,253F A、7,267F A、7,281F A、7,292F A、7,342F A、7,353F A</td><td class="n">12</td><td class="n">158<br><span class="muted small">TASでは7,353F</span></td></tr>
-      <tr><td><span class="mono">$1A:E3F8</span><br><span class="muted small">40 70</span></td><td class="mono small">7,214F A、7,216F A、7,233F X、7,243F A、7,249F X、7,253F A、7,254F X、7,256F A、7,259F A、7,263F A、7,266F A、7,267F X、7,270F A、7,271F X、7,445F A</td><td class="n">15</td><td class="n">250<br><span class="muted small">TASでは7,445F</span></td></tr>
-      <tr><td><span class="mono">$1B:AF88</span><br><span class="muted small">40 70</span></td><td class="mono small">7,209F A、7,216F A、7,237F A、7,249F A、7,252F A、7,466F A</td><td class="n">6</td><td class="n">271<br><span class="muted small">TASでは7,466F</span></td></tr>
+      <tr><td><span class="mono">$1B:B476</span><br><span class="muted small">40 70・TAS</span></td><td class="mono small">7,198F A、7,201F A、7,204F A、7,210F A、7,218F A、7,227F X、7,238F X、7,261F A</td><td class="n">8</td><td class="n">83<br><span class="muted small">7,261F</span></td></tr>
+      <tr><td><span class="mono">$1A:BB57</span><br><span class="muted small">40 6F</span></td><td class="mono small">7,214F X、7,222F B、7,230F X、7,232F X、7,234F A、7,242F X、7,244F A、7,245F X、7,258F B、7,264F B、7,281F A</td><td class="n">11</td><td class="n">103<br><span class="muted small">7,281F</span></td></tr>
+      <tr><td><span class="mono">$1B:AE33</span><br><span class="muted small">40 70</span></td><td class="mono small">7,214F X、7,222F B、7,230F X、7,232F X、7,234F A、7,242F X、7,244F A、7,245F X、7,252F B、7,255F B、7,259F B、7,266F B、7,285F X</td><td class="n">13</td><td class="n">107<br><span class="muted small">7,285F</span></td></tr>
+      <tr><td><span class="mono">$1B:B280</span><br><span class="muted small">40 70</span></td><td class="mono small">7,186F A、7,188F A、7,198F A、7,214F A、7,221F A、7,225F A、7,229F A、7,307F A</td><td class="n">8</td><td class="n">129<br><span class="muted small">7,307F</span></td></tr>
+      <tr><td><span class="mono">$1B:B0B3</span><br><span class="muted small">40 70</span></td><td class="mono small">7,192F A、7,200F A、7,209F A、7,311F A</td><td class="n">4</td><td class="n">133<br><span class="muted small">7,311F</span></td></tr>
+      <tr><td><span class="mono">$1B:AE33</span><br><span class="muted small">40 70・押す回数が最少</span></td><td class="mono small">7,188F A、7,234F A、7,319F A</td><td class="n">3</td><td class="n">141<br><span class="muted small">7,319F</span></td></tr>
+      <tr><td><span class="mono">$1B:B1BE</span><br><span class="muted small">40 70</span></td><td class="mono small">7,188F A、7,199F A、7,209F A、7,216F A、7,225F A、7,230F A、7,236F A、7,250F A、7,264F A、7,275F A、7,325F A、7,336F A</td><td class="n">12</td><td class="n">158<br><span class="muted small">7,336F</span></td></tr>
+      <tr><td><span class="mono">$1B:B3C2</span><br><span class="muted small">40 70</span></td><td class="mono small">7,197F A、7,201F A、7,204F A、7,206F A、7,210F A、7,227F A、7,229F X、7,234F A、7,250F A、7,380F A</td><td class="n">10</td><td class="n">202<br><span class="muted small">7,380F</span></td></tr>
+      <tr><td><span class="mono">$1B:AF88</span><br><span class="muted small">40 70</span></td><td class="mono small">7,192F A、7,199F A、7,220F A、7,232F A、7,235F A、7,449F A</td><td class="n">6</td><td class="n">271<br><span class="muted small">7,449F</span></td></tr>
+      <tr><td><span class="mono">$1A:E3F8</span><br><span class="muted small">40 70</span></td><td class="mono small">7,192F A、7,200F A、7,203F A、7,211F A、7,219F A、7,230F A、7,232F A、7,236F A、7,260F A、7,598F A</td><td class="n">10</td><td class="n">420<br><span class="muted small">7,598F</span></td></tr>
       </tbody>
     </table></div>
-    <figcaption>「最後の入力」は、発火（12枚目のメモが書き換わるフレーム、TASでは7,195F）を0として数えたフレームです。「TASでは」の値は、入力ファイルの行の番号（0始まり）です。</figcaption>
+    <figcaption>「最後の入力」は、発火（12枚目のメモが書き換わるフレーム、7,178F）を0として数えたフレームです。下の段は、入力ファイルの行の番号（0始まり）です。</figcaption>
   </figure>
     <h3>確かめ方</h3>
     <ul class="plain">
       <li><b><code>40 70</code> の経路</b>：どれも、最後のAを押したフレームか、その数フレーム後にエンディングの処理（<span class="mono">$03:8D63</span>）へ入ります。最初から通しで実行して確かめました。</li>
-      <li><b><code>40 6F</code> の経路（$1A:BB57）</b>：7,289Fに <code>40</code> を読んでエピローグから始まり、エンディングの処理に入るのは7,999Fです（エピローグは710フレーム。フラグがOFFなら約6,100フレームかかります）。<br>この経路では、文字を一気に出すフラグ（$1686、6章）がONのままエンディングに入ります。そのため、スタッフロールは1フレームに24ドット進みます（TASでは1ドット）。エンディングの処理に入ってから2,200フレーム後には、もうタイトルロゴが出ています（TASでは約16,500フレーム後）。タイトルの黒いマスクも出ません。動画と原因は<a href="#column-fastroll">下のコラム</a>にまとめました。</li>
+      <li><b><code>40 6F</code> の経路（$1A:BB57）</b>：7,281Fに <code>40</code> を読んでエピローグから始まり、エンディングの処理に入るのは7,997Fです（エピローグは716フレーム。フラグがOFFなら6,098フレームかかります）。<br>この経路では、文字を一気に出すフラグ（$1686、6章）がONのままエンディングに入ります。そのため、スタッフロールは1フレームに24ドット進みます（TASでは1ドット）。エンディングの処理に入ってから2,200フレーム後には、もうタイトルロゴが出ています（TASでは約16,500フレーム後）。タイトルの黒いマスクも出ません。動画と原因は<a href="#column-fastroll">下のコラム</a>にまとめました。</li>
     </ul>
     <h3>ボタンの意味</h3>
     <ul class="plain">
-      <li><b>X</b>：ボタン待ちではなく、文字を書いている途中で押すものです（TASの7,244F・7,255F など）。</li>
+      <li><b>X</b>：ボタン待ちではなく、文字を書いている途中で押すものです（TASの7,227F・7,238F など）。</li>
       <li><b>B</b>：ボタン待ちで押していて、A と同じくボタン待ちを抜けます。</li>
     </ul>
     <h3>経路の出どころ</h3>
     <ul class="plain">
-      <li><b>$1A:BB57・$1B:B280・$1B:AE33の1つ目・$1A:E3F8・$1B:AF88</b>：別のチャットで行った探索（文字の表示中のXを含む）の結果を、こちらで最初から通しで実行して確かめたものです。</li>
-      <li><b>$1B:AE33 の2つ目</b>：押下が3回で、見つかっている中で最も少ない操作です。</li>
-      <li><b>$1B:B1BE</b>：ランダムに押した試行でたまたま見つかったものを、必要な押下だけに絞りました。</li>
+      <li><b>$1B:B0B3・$1B:AE33（押す回数が最少）・$1B:B1BE・$1B:AF88</b>：7,279F版の記事に載せた押し方を、そのまま17フレーム早めたものです。</li>
+      <li><b>$1A:BB57・$1B:AE33（7,285F）</b>：コラム「スタッフロールが速く流れるエンディング」の押し方を探したときに見つかったものです。どちらも文字を一気に出すフラグがONのまま入ります。</li>
+      <li><b>$1B:B280・$1B:B3C2・$1A:E3F8</b>：7,262F版の前半のあとで、AとXを押していく探索（押下は7,300Fまで）を行い、候補のボタン待ちに12枚目のメモのまま止まった場面から、狙いの位置に合うフレームでAを押して見つけました。</li>
     </ul>
-    <p>$1A:BB57 と $1B:AE33 の1つ目の経路は、もとの探索結果では7,199FにもAを押していました。しかし、最初のボタン待ちが押下を受け付けるのは7,200Fからなので（5章）、このAは何も起こしません。外しても同じフレームにエンディングへ入ることを確かめたので、表からは外しています。</p>
-    <h3>7,262F版の前半でも使えるか</h3>
-    <p>これらの押し方は、7,279F版の前半を前提にしています。7,262F版の前半のあとに、発火からのフレーム数をそろえて流すと、次のようになりました（<a href="#column-rng">コラム</a>）。</p>
-    <ul class="plain">
-      <li><b>同じように入った</b>：$1B:B0B3、$1B:AE33の2つ目、$1B:B1BE、$1B:AF88</li>
-      <li><b>入らなかった</b>：残りの4つ</li>
-    </ul>
+    <p>$1B:AE33 の7,285Fの経路は、候補のボタン待ちではなく $1B:BF0B のボタン待ちに止まり、7,285FのXで $1B:AF0C から文字を読み進めます。1フレーム後に $1B:AE2F から読み進めて <code>40 70</code>（$1B:AE33）に届きます。上の表の「少し手前に入っても、間の命令を読み進んで届く」入り方です。</p>
+    <h3>7,279F版の押し方との関係</h3>
+    <p>7,279F版の記事に載せた9つの押し方を、発火からのフレーム数をそろえて7,262F版の前半のあとに流すと、TASのほか、$1B:B0B3、$1B:AE33（押す回数が最少）、$1B:B1BE、$1B:AF88 は同じように入りました。残りの4つ（$1A:BB57、$1B:B280、$1B:AE33の1つ目、$1A:E3F8）は入りません（<a href="#column-rng">コラム</a>）。</p>
+    <p>$1A:E3F8 の押し方を1フレームずつ比べると、7,250Fまでは読む場所もフレームも7,279F版と同じです。7,249FのAで $1B:9958 のボタン待ちを抜けるはずのところで、7,262F版ではメインの処理がそのフレームのうちに一周を終えず、押したAが確かめられませんでした。次の7,250FのXで抜けるので、読み始める場所が1ページ（256バイト）手前にずれ、別の道に入ります。このはみ出しは、人物を動かす処理の重さの違い（コラムのカウンタ $181D の違い）によるものと考えられます。</p>
   <section class="column" id="column-fastroll">
     <div class="ctag">コラム</div>
     <h3>スタッフロールが速く流れるエンディング</h3>
@@ -731,7 +732,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>TASで、エンディングに入った直後にフラグをONに書き換えると、1フレームに24回進むようになり、速く流れます。</li>
       <li>右の押し方で、エンディングに入った直後にフラグをOFFに書き換えると、1フレームに1回になり、ふつうの速さに戻ります。</li>
     </ul>
-    <p>つまり、速さを決めているのは入口が <code>40 6F</code> か <code>40 70</code> かではなく、フラグの状態です。上の表にある7,279F版の <code>40 6F</code> の押し方でも、同じようにフラグがONのまま入り、速く流れました。</p>
+    <p>つまり、速さを決めているのは入口が <code>40 6F</code> か <code>40 70</code> かではなく、フラグの状態です。上の表の $1A:BB57 の経路は、この右の押し方そのものです。7,279F版の記事に載せた <code>40 6F</code> の押し方でも、同じようにフラグがONのまま入り、速く流れました。</p>
     <p><b>フラグがOFFのまま <code>40 6F</code> に届く押し方もあります。</b>7,262F版の前半のあと、7,203F、7,214F、7,246F、7,251F、7,277F、7,282FにAを押すと、命令 <code>43</code> を一度も読まずに、7,284Fに <code>40 6F</code> を読みます。最後の押下は <code>40 6F</code> の2行上（$1A:BD56）に着地し、そこにある2フレーム待ちを経て、押さずに <code>40 6F</code> へ落ちます。この押し方では、スタッフロールは1フレームに1回の進みで、TASと同じ速さです。</p>
     <p><b>エピローグの長さもフラグで変わります。</b><code>40 6F</code> を読んでからエンディングの処理に入るまでは、フラグがONだと716フレーム、OFFだと6,098フレームでした。城と港の会話を1文字ずつ出すか、一気に出すかの違いです。</p>
     <p class="small muted">速いほうでは、タイトルロゴに残る黒いマスク状の領域が出ません。TASでフラグをONに書き換えたときも同じでした。なぜ出ないのかは、まだ追えていません。風景の場面がスタッフロールほど速くならない理由も、調べていません。</p>
