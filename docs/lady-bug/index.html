@@ -669,7 +669,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     </table></div>
   <figure class="fig">
     <h3>方法①の実例：実際に届いた入口</h3>
-    <p class="small">TASが使う $1B:B476 のほかに、8か所の入口で実際に届く押し方を確かめました（<code>40 70</code> が7か所、<code>40 6F</code> が1か所）。最後の入力はどれもTAS（7,261F）より遅く、最も近いのは <code>40 6F</code> の $1A:BB57（7,281F、20フレーム差）です。$1B:B3C2 は、7,279F版のときには届く押し方が見つかっていなかった入口です。表は最後の入力が早い順です。<br>押し方は、すべて押したフレームとボタンで書いています。フレームは入力ファイルの行の番号（0始まり）で、ここに書いたボタンを1フレームずつ押し、ほかのフレームは何も押しません。</p>
+    <p class="small">TASが使う $1B:B476 のほかに、8か所の入口で実際に届く押し方を確かめました（<code>40 70</code> が7か所、<code>40 6F</code> が1か所）。最後の入力はどれもTAS（7,261F）より遅く、最も近いのは <code>40 6F</code> の $1A:BB57（7,281F、20フレーム差）です。$1B:B3C2 は、7,279F版のときには届く押し方が見つかっていなかった入口です。表は最後の入力が早い順です。<br>同じ入口でも押し方は1つではありません。表の最後の2行は、最後の押下の前に450フレーム以上待つ代わりに、押す回数を2〜3回に減らした押し方です。<br>押し方は、すべて押したフレームとボタンで書いています。フレームは入力ファイルの行の番号（0始まり）で、ここに書いたボタンを1フレームずつ押し、ほかのフレームは何も押しません。</p>
     <div class="scroll"><table>
       <thead><tr><th>入口</th><th>押し方（押したフレームとボタン）</th><th>押す回数</th><th>最後の入力（発火から）</th></tr></thead>
       <tbody>
@@ -678,11 +678,13 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <tr><td><span class="mono">$1B:AE33</span><br><span class="muted small">40 70</span></td><td class="mono small">7,214F X、7,222F B、7,230F X、7,232F X、7,234F A、7,242F X、7,244F A、7,245F X、7,252F B、7,255F B、7,259F B、7,266F B、7,285F X</td><td class="n">13</td><td class="n">107<br><span class="muted small">7,285F</span></td></tr>
       <tr><td><span class="mono">$1B:B280</span><br><span class="muted small">40 70</span></td><td class="mono small">7,186F A、7,188F A、7,198F A、7,214F A、7,221F A、7,225F A、7,229F A、7,307F A</td><td class="n">8</td><td class="n">129<br><span class="muted small">7,307F</span></td></tr>
       <tr><td><span class="mono">$1B:B0B3</span><br><span class="muted small">40 70</span></td><td class="mono small">7,192F A、7,200F A、7,209F A、7,311F A</td><td class="n">4</td><td class="n">133<br><span class="muted small">7,311F</span></td></tr>
-      <tr><td><span class="mono">$1B:AE33</span><br><span class="muted small">40 70・スクリプトの中の入口では押す回数が最少</span></td><td class="mono small">7,188F A、7,234F A、7,319F A</td><td class="n">3</td><td class="n">141<br><span class="muted small">7,319F</span></td></tr>
+      <tr><td><span class="mono">$1B:AE33</span><br><span class="muted small">40 70</span></td><td class="mono small">7,188F A、7,234F A、7,319F A</td><td class="n">3</td><td class="n">141<br><span class="muted small">7,319F</span></td></tr>
       <tr><td><span class="mono">$1B:B1BE</span><br><span class="muted small">40 70</span></td><td class="mono small">7,188F A、7,199F A、7,209F A、7,216F A、7,225F A、7,230F A、7,236F A、7,250F A、7,264F A、7,275F A、7,325F A、7,336F A</td><td class="n">12</td><td class="n">158<br><span class="muted small">7,336F</span></td></tr>
       <tr><td><span class="mono">$1B:B3C2</span><br><span class="muted small">40 70</span></td><td class="mono small">7,197F A、7,201F A、7,204F A、7,206F A、7,210F A、7,227F A、7,229F X、7,234F A、7,250F A、7,380F A</td><td class="n">10</td><td class="n">202<br><span class="muted small">7,380F</span></td></tr>
       <tr><td><span class="mono">$1B:AF88</span><br><span class="muted small">40 70</span></td><td class="mono small">7,192F A、7,199F A、7,220F A、7,232F A、7,235F A、7,449F A</td><td class="n">6</td><td class="n">271<br><span class="muted small">7,449F</span></td></tr>
       <tr><td><span class="mono">$1A:E3F8</span><br><span class="muted small">40 70</span></td><td class="mono small">7,192F A、7,200F A、7,203F A、7,211F A、7,219F A、7,230F A、7,232F A、7,236F A、7,260F A、7,598F A</td><td class="n">10</td><td class="n">420<br><span class="muted small">7,598F</span></td></tr>
+      <tr><td><span class="mono">$1B:B476</span><br><span class="muted small">40 70・TASと同じ入口</span></td><td class="mono small">7,216F A、7,221F X、7,697F A</td><td class="n">3</td><td class="n">519<br><span class="muted small">7,697F</span></td></tr>
+      <tr><td><span class="mono">$1B:B280</span><br><span class="muted small">40 70・スクリプトの中の入口で見つかった中では押す回数が最少</span></td><td class="mono small">7,232F A、7,699F A</td><td class="n">2</td><td class="n">521<br><span class="muted small">7,699F</span></td></tr>
       </tbody>
     </table></div>
     <figcaption>「最後の入力」は、発火（12枚目のメモが書き換わるフレーム、7,178F）を0として数えたフレームです。下の段は、入力ファイルの行の番号（0始まり）です。</figcaption>
@@ -710,6 +712,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li><b>$1B:B0B3・$1B:AE33（押下3回）・$1B:B1BE・$1B:AF88</b>：7,279F版の記事に載せた押し方を、そのまま17フレーム早めたものです。</li>
       <li><b>$1A:BB57・$1B:AE33（7,285F）</b>：コラム「スタッフロールが速く流れるエンディング」の押し方を探したときに見つかったものです。どちらも文字を一気に出すフラグがONのまま入ります。</li>
       <li><b>$1B:B280・$1B:B3C2・$1A:E3F8</b>：7,262F版の前半のあとで、AとXを押していく探索（押下は7,300Fまで）を行い、候補のボタン待ちに12枚目のメモのまま止まった場面から、狙いの位置に合うフレームでAを押して見つけました。</li>
+      <li><b>$1B:B476（押下3回）・$1B:B280（押下2回）</b>：別のAIによる探索で見つかったと報告を受けた押し方です。7,262F版の前半のあとに流して、最後の押下のフレームでエンディングの処理に入ることを確かめました。どちらも最後の押下が7,300Fより後なので、上の探索の範囲の外にありました。</li>
     </ul>
     <p>$1B:AE33 の7,285Fの経路は、候補のボタン待ちではなく $1B:BF0B のボタン待ちに止まり、7,285FのXで $1B:AF0C から文字を読み進めます。1フレーム後に $1B:AE2F から読み進めて <code>40 70</code>（$1B:AE33）に届きます。上の表の「少し手前に入っても、間の命令を読み進んで届く」入り方です。</p>
     <h3>7,279F版の押し方との関係</h3>
