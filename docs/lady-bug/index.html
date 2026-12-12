@@ -335,7 +335,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <div class="scroll"><table>
       <thead><tr><th>順</th><th>バイト列</th><th>内容</th><th>1〜9回目</th><th>10回目</th></tr></thead>
       <tbody>
-        <tr><td class="n">1</td><td class="mono" style="white-space:nowrap">0F F1</td><td>フィールド側の処理を呼ぶ（未解読）</td><td>実行</td><td>実行</td></tr>
+        <tr><td class="n">1</td><td class="mono" style="white-space:nowrap">0F F1</td><td>暗転（画面の明るさを15から0へ下げる）</td><td>実行</td><td>実行</td></tr>
         <tr><td class="n">2</td><td class="mono" style="white-space:nowrap">47 18 D8 FF</td><td>番地$18D8にFFを書く</td><td>実行</td><td>実行</td></tr>
         <tr><td class="n">3</td><td class="mono" style="white-space:nowrap">47 18 DA FF</td><td>番地$18DAにFFを書く</td><td>実行</td><td>実行</td></tr>
         <tr><td class="n">4</td><td class="mono" style="white-space:nowrap">1B 01 94</td><td>スクリプト0x194を呼ぶ（メモを1枚積む）</td><td>呼んで、すぐ戻る</td><td><b class="hot">12枚目のメモがタイマーの上に書かれる。ここでバグ発火</b></td></tr>
