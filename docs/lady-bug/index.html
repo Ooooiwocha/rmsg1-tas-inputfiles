@@ -883,6 +883,44 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   <p>例外は、処理スクリプトが別の画面を開いている場面です。最初のボタン待ちで、発火から5フレーム目（TASでは7,183F）にAを1回押すと（12枚目のメモが $1A:B618 を指すとき）、暗転の裏でマルディアスの地図（行き先選び）が開きます。</p>
   <p>ここでは ↑・X と ↓・Y がカーソルの移動、Aが決定、Bがキャンセルで、L・R・←・→ には反応しません。決定すると地図が閉じ、12枚目のメモからスクリプトの続きが読まれます。</p>
   <p>調べた例では、その中でマップ移動の命令 <code>05</code>（<span class="mono">$1B:D03E</span>）を読み違えて別のマップへ移りました。ただし移り先はこの命令の引数で決まり、パイレーツコーストとサンゴ海のどちらを選んでも同じ場所でした。そのあと読まれる命令も同じで、変わるのは選んだ番号を覚える1バイト（<span class="mono">$1236</span>）だけです。</p>
+  <p class="small muted">暴走の先は、メモリが壊れて止まることだけではありません。セーブ用メモリに置いた命令へCPUが飛び、画面を自分で描くまで進んだ例は、下のコラムです。</p>
+  <section class="column" id="column-square">
+    <div class="ctag">コラム</div>
+    <h3>セーブ用メモリの命令で、白い正方形が動く</h3>
+    <p>レイディバグが操っているのは、イベントのスクリプトを1バイトずつ読むプログラム（1章のインタープリター）の「次に読む場所」です。7,262F版がエンディングに入る経路は、その読み場所を本物のエンディング命令に合わせたもので、CPUは最後までROMの上のプログラムを実行しています。</p>
+    <p>別の押し方では、上で見た表引きが範囲を外れ、CPUがROMではなくRAMの番地へ飛びます。飛び先がセーブ用メモリの中なら、そこに書いてあるバイトはスクリプトではなく、CPUの命令として実行されます。セーブ用メモリは、電池で内容が残る8,192バイトです。このゲームでは、その先頭から 0x089D バイト目が、CPUの番地 <span class="mono">$FF:289D</span> にあたります。</p>
+    <p>下のムービーは、再生の最初にセーブ用メモリを読み込みます（BizHawkのヘッダーでは <span class="mono">StartsFromSaveRam</span>）。中身のほとんどは <span class="mono">0xFF</span> で、0x089D から294バイトだけ別の値が入っています。0x09FC の手前まで約351バイトの空きがあり、294バイトはその中に収まります。ゲームがセーブの正しさを確かめる合計値は合わせていません。合わせると、この入力ではタイトルの読み込みがずれます。</p>
+    <p>土台は、最初の出港経路の7,439F版です。最後のAは7,439Fで、CPUが <span class="mono">$FF:289D</span> に着くのは7,446Fごろです。そこから先は、置いておいた294バイトが画面を引き受けます。ゲーム本体のエンディング処理（<span class="mono">$03:8D63</span> など）は呼んでいません。音もありません。</p>
+    <p><b>確かめられた画面</b>は、黒一色に、白い8×8ドットの正方形が1つだけです。白い点はちょうど64個でした。コントローラー1の十字キーで動き、ムービーには右・下・左・上を90フレームずつ押す入力が入っています（7,450F〜7,539F 右、7,540F〜7,629F 下、7,630F〜7,719F 左、7,720F〜7,809F 上。行番号は0始まり）。位置はその入力に追従しました。8,200F付近まで見ても、実行位置は <span class="mono">$FF:297x</span> の繰り返し（正方形を動かすループ）のままでした。</p>
+    <p>十字キーは、ゲームのボタン処理を通していません。コントローラーを読む装置の値を、この命令が直接見ています。ゲーム側の入力の写し（ワークRAMの <span class="mono">$0000</span>）や、普段のボタン処理（<span class="mono">$00:82CF</span>）は、CPUがこの番地へ移ったあとは使っていません。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>フレーム</th><th>方向</th><th>横（$0010）</th><th>縦（$0011）</th></tr></thead>
+      <tbody>
+        <tr><td class="n">7,450</td><td>押す前</td><td class="mono">78</td><td class="mono">68</td></tr>
+        <tr><td class="n">7,460〜7,540</td><td>右</td><td class="mono">81→CB</td><td class="mono">68</td></tr>
+        <tr><td class="n">7,580〜7,630</td><td>下</td><td class="mono">CC</td><td class="mono">8E→BB</td></tr>
+        <tr><td class="n">7,670〜7,720</td><td>左</td><td class="mono">A5→77</td><td class="mono">BC</td></tr>
+        <tr><td class="n">7,760〜7,810</td><td>上</td><td class="mono">76</td><td class="mono">98→6A</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small muted">横・縦は16進数です。画面の左上を0としたドット位置で、ワークRAMの $0010 と $0011 を読みました。下の画像の白い点の範囲は、7,580Fが (204, 142)、7,760Fが (118, 152) で、表の CC・8E と 76・98 と同じ位置です（204＝0xCC、142＝0x8E、118＝0x76、152＝0x98）。</p>
+    <div class="row">
+      <figure class="fig" style="margin:0">
+        <img class="shot" src="img/square-f7580.png" alt="黒い画面の右寄りの下のほうに、白い8×8の正方形が1つある。">
+        <figcaption>7,580F。下を押している途中。白い範囲は (204, 142) から8×8。</figcaption>
+      </figure>
+      <figure class="fig" style="margin:0">
+        <img class="shot" src="img/square-f7760.png" alt="黒い画面の左寄りの下のほうに、白い8×8の正方形が1つある。">
+        <figcaption>7,760F。上を押している途中。白い範囲は (118, 152) から8×8。</figcaption>
+      </figure>
+    </div>
+    <p><b>このムービーで確かめたことと、まだやっていないこと</b></p>
+    <ul>
+      <li><b>確かめたこと。</b>環境はほかの検証と同じで、BizHawk 2.11.1、コア BSNESv115+、ロマンシング サ・ガ（日本版）です。セーブ用メモリの 0x089D に置いた命令が <span class="mono">$FF:289D</span> で実行され、黒い画面に白い正方形を出して、十字キーで動かせました。</li>
+      <li><b>まだやっていないこと。</b>音を出すこと、ゲーム本体のエンディングやメニューへ入ること、この294バイトより大きいプログラムを回すことです。本体のエンディング処理へ飛び込む試みは、以前の作業でワークRAMが壊れ、画面の更新のタイミングも合わなかったため、このデモでは使っていません。もっと大きいループへの足がかりにはなりますが、その先はこのムービーでは検証していません。</li>
+    </ul>
+    <p>再生ファイルは <a href="square-demo.bk2">square-demo.bk2</a> です。ROMは含まれていません。<a href="#files">ページ末尾の一覧</a>からもダウンロードできます。</p>
+  </section>
 </section>
 
 <section>
@@ -1059,11 +1097,12 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   </figure>
 </section>
 
-<section>
+<section id="files">
   <div class="eyebrow">検証資料</div>
   <h2>入力ファイルと検証用のファイル</h2>
   <ul class="plain small">
     <li><a href="https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/latest/RS1_BizHawk_front_trim_7262F_verified.bk2">7,262F版の入力ファイル（.bk2）</a>　BizHawk 2.11.1 で再生できます。</li>
+    <li><a href="square-demo.bk2">白い正方形のデモ（square-demo.bk2）</a>　セーブ用メモリの命令を <span class="mono">$FF:289D</span> で実行する検証用ムービー。BizHawk 2.11.1、BSNESv115+。<a href="#column-square">コラム</a>を参照。</li>
     <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/commands.md">イベントスクリプトの命令一覧（実測）</a>　命令60種類と副命令の引数の数・所要フレーム、エンディングに入る場所。</li>
     <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/freezes.md">フリーズ・暴走の分類</a>　押し方によって止まる・暴走する場合の種類と原因。</li>
     <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/ladybug-tools.lua">ladybug-tools.lua</a>　BizHawk用の検証スクリプト。暗転中も画面を見えるようにし、フリーズと長い待ちを検出し、いま読んでいるメモが何枚目かを表示します。下の2本を1本にまとめたものです。</li>
