@@ -4,15 +4,14 @@
 
 BizHawk用の入力ファイル（`.bk2`）と、その短縮履歴です。
 
-## まず再生するなら：7,262F版
+## まず再生するなら：7,238F版
 
-**[最新・最良の7,262F版をダウンロード](https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/latest/RS1_BizHawk_front_trim_7262F_verified.bk2)**
+**[最終入力が最も早い7,238F版をダウンロード](https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/latest/RS1_pinino_port_7238F.bk2)**
 
-- ファイル：`RS1_BizHawk_front_trim_7262F_verified.bk2`
-- 前の7,263F版から **1F短縮**、7,279F版から **17F短縮**。収録中の7,780F版から **518F短縮**。
-- エンディング入口（$038D63）の実行到達はCPUフレーム7,261。
-- バグ発火後の8回の押下は7,279F版と同じ並びで、すべて17F早くなっています（7,198F A、7,201F A、7,204F A、7,210F A、7,218F A、7,227F X、7,238F X、7,261F A。行番号は0始まり）。
-- 現時点で確認できている最良の入力です。絶対最短を証明したものではありません。
+- `RS1_pinino_port_7238F.bk2`：前の7,262F版から **24F短縮**。
+- [7,344F版（fastpinino3）をダウンロード](https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/archive/rs1_fastpinino3.bk2)：最終入力は7,238F版より106F遅い一方、スタッフロールが早い比較用の別ルートです。
+- 版の順位は最終入力のフレームで比較します。スタッフロールや映像の終了時刻とは別の指標です。
+- 2本の入力ログの長さ、最終入力の位置、BizHawkのヘッダーを確認しています。以下のエミュレーター検証記録は、各見出しに記載した過去版に対するものです。
 
 ### 7,273F版・7,263F版・7,262F版の経緯
 
@@ -67,7 +66,7 @@ BizHawk用の入力ファイル（`.bk2`）と、その短縮履歴です。
 
 ### 再生環境
 
-最新BK2のヘッダーに記録されている環境（7,262F版も同じ）：
+7,238F版・7,344F版のBK2ヘッダーに記録されている環境：
 
 - BizHawk **2.11.1**
 - コア：**BSNESv115+**
@@ -77,41 +76,44 @@ BizHawk用の入力ファイル（`.bk2`）と、その短縮履歴です。
 
 ## フォルダの案内
 
-- [latest/](latest/)：最新・最良の検証済み入力を1件だけ置きます。
-- [archive/](archive/)：過去の入力21件を、比較・記録用に残しています。
+- [latest/](latest/)：最終入力が最も早い版を置きます。旧7,262F版は解説ページからのリンクを維持するため、同じ場所に残しています。
+- [archive/](archive/)：過去版と比較用の別ルートを残しています。
 
-新記録ができたら、新版を `latest/` に置き、前の最新版を `archive/` に移します。このREADMEの最新版リンク・フレーム数・検証情報・一覧も同時に更新します。
+新記録ができたら、新版を `latest/` に置きます。既存の公開リンクがある旧版は、リンク先を維持します。このREADMEの最新版リンク・フレーム数・検証情報・一覧も同時に更新します。
 
 ## 入力ファイル一覧・短縮履歴
 
-フレーム数が少ない順です。全22ファイルを掲載しています。
+フレーム数が少ない順です。`latest/` と `archive/` の全25本を掲載しています。
 F数は入力ログの長さ（操作終了の目安）で、エンディング映像末尾までの時間ではありません。
-「最良との差」は7,262Fとの差分です。説明はファイル名の識別用ラベルを日本語にしたものです。
+「最良との差」は7,238Fとの差分です。説明はファイル名の識別用ラベルを日本語にしたものです。
 
 | フレーム数 | 最良との差 | 識別用の説明 | ダウンロード |
 | ---: | ---: | --- | --- |
-| 7,262F | — | 前半の待ちの削除と詰め（Claude作成、現時点の最良） | [BK2](latest/RS1_BizHawk_front_trim_7262F_verified.bk2) |
-| 7,263F | +1F | 追い返しの周期の間の待ちを短縮（MetaのMuse作成） | [BK2](archive/RomancingSaGa_7263F_BizHawk.bk2) |
-| 7,273F | +11F | 前半の短縮（MetaのMuse作成） | [BK2](archive/candidate_7273.bk2) |
-| 7,279F | +17F | バグ発火後の押下時刻とボタンの探索（X使用、Claude作成） | [BK2](archive/RS1_BizHawk_tail_search_x_7279F_verified.bk2) |
-| 7,290F | +28F | バグ発火後のA押下時刻の探索（Claude作成） | [BK2](archive/RS1_BizHawk_tail_search_7290F_verified.bk2) |
-| 7,325F | +63F | リセット49F＋移動・待機の接続調整 | [BK2](archive/RS1_BizHawk_reset49_connected_7325F_verified.bk2) |
-| 7,337F | +75F | 町内移動の左分岐調整 | [BK2](archive/RS1_BizHawk_town_split_left_7337F_verified.bk2) |
-| 7,371F | +109F | 早期退室＋待機短縮 | [BK2](archive/RS1_BizHawk_early_room_exit_waittrim_7371F_verified.bk2) |
-| 7,381F | +119F | 早期退室＋船 | [BK2](archive/RS1_BizHawk_early_room_exit_boat_7381F_verified.bk2) |
-| 7,388F | +126F | 早期退出＋待機短縮 | [BK2](archive/RS1_BizHawk_early_exit_waittrim_7388F_verified.bk2) |
-| 7,392F | +130F | 会話の早期退出＋船 | [BK2](archive/RS1_BizHawk_early_dialogue_exit_boat_7392F_verified.bk2) |
-| 7,439F | +177F | 最初の出港経路・船移動の調整 | [BK2](archive/RS1_BizHawk_first_departure_edge_mirror_boat_7439F_verified.bk2) |
-| 7,456F | +194F | NPC位相＋船 | [BK2](archive/RS1_BizHawk_npc_phase_boat_7456F_verified.bk2) |
-| 7,458F | +196F | NPC位相＋船 | [BK2](archive/RS1_BizHawk_npc_phase_boat_7458F_verified.bk2) |
-| 7,473F | +211F | 北側上陸 | [BK2](archive/RS1_BizHawk_north_landing_7473F.bk2) |
-| 7,490F | +228F | エンディング到達経路の変更 | [BK2](archive/RS1_BizHawk_alternate_ending_7490F.bk2) |
-| 7,502F | +240F | 東移動32／船操作42 | [BK2](archive/RS1_BizHawk_east32_boatrow42_7502F.bk2) |
-| 7,536F | +274F | 最初のマップA | [BK2](archive/RS1_BizHawk_first_map_A_7536F.bk2) |
-| 7,537F | +275F | 会話待機サイクル | [BK2](archive/RS1_BizHawk_meeting_wait_cycle_7537F.bk2) |
-| 7,554F | +292F | オープニングマップ | [BK2](archive/RS1_BizHawk_opening_map_7554F.bk2) |
-| 7,599F | +337F | 最初の会話スクロール | [BK2](archive/RS1_BizHawk_first_meeting_scroll_7599F.bk2) |
-| 7,780F | +518F | 会話調整 | [BK2](archive/RS1_BizHawk_meeting_7780F.bk2) |
+| 7,238F | — | pinino：最終入力が最も早い版 | [BK2](latest/RS1_pinino_port_7238F.bk2) |
+| 7,262F | +24F | 前半の待ちの削除と詰め（Claude作成、旧最良） | [BK2](latest/RS1_BizHawk_front_trim_7262F_verified.bk2) |
+| 7,263F | +25F | 追い返しの周期の間の待ちを短縮（MetaのMuse作成） | [BK2](archive/RomancingSaGa_7263F_BizHawk.bk2) |
+| 7,273F | +35F | 前半の短縮（MetaのMuse作成） | [BK2](archive/candidate_7273.bk2) |
+| 7,279F | +41F | バグ発火後の押下時刻とボタンの探索（X使用、Claude作成） | [BK2](archive/RS1_BizHawk_tail_search_x_7279F_verified.bk2) |
+| 7,282F | +44F | 40-6F flag off（旧比較版） | [BK2](archive/RS1_BizHawk_40-6F_flag_off_7282F.bk2) |
+| 7,290F | +52F | バグ発火後のA押下時刻の探索（Claude作成） | [BK2](archive/RS1_BizHawk_tail_search_7290F_verified.bk2) |
+| 7,325F | +87F | リセット49F＋移動・待機の接続調整 | [BK2](archive/RS1_BizHawk_reset49_connected_7325F_verified.bk2) |
+| 7,337F | +99F | 町内移動の左分岐調整 | [BK2](archive/RS1_BizHawk_town_split_left_7337F_verified.bk2) |
+| 7,344F | +106F | fastpinino3：スタッフロールが早い比較版 | [BK2](archive/rs1_fastpinino3.bk2) |
+| 7,371F | +133F | 早期退室＋待機短縮 | [BK2](archive/RS1_BizHawk_early_room_exit_waittrim_7371F_verified.bk2) |
+| 7,381F | +143F | 早期退室＋船 | [BK2](archive/RS1_BizHawk_early_room_exit_boat_7381F_verified.bk2) |
+| 7,388F | +150F | 早期退出＋待機短縮 | [BK2](archive/RS1_BizHawk_early_exit_waittrim_7388F_verified.bk2) |
+| 7,392F | +154F | 会話の早期退出＋船 | [BK2](archive/RS1_BizHawk_early_dialogue_exit_boat_7392F_verified.bk2) |
+| 7,439F | +201F | 最初の出港経路・船移動の調整 | [BK2](archive/RS1_BizHawk_first_departure_edge_mirror_boat_7439F_verified.bk2) |
+| 7,456F | +218F | NPC位相＋船 | [BK2](archive/RS1_BizHawk_npc_phase_boat_7456F_verified.bk2) |
+| 7,458F | +220F | NPC位相＋船 | [BK2](archive/RS1_BizHawk_npc_phase_boat_7458F_verified.bk2) |
+| 7,473F | +235F | 北側上陸 | [BK2](archive/RS1_BizHawk_north_landing_7473F.bk2) |
+| 7,490F | +252F | エンディング到達経路の変更 | [BK2](archive/RS1_BizHawk_alternate_ending_7490F.bk2) |
+| 7,502F | +264F | 東移動32／船操作42 | [BK2](archive/RS1_BizHawk_east32_boatrow42_7502F.bk2) |
+| 7,536F | +298F | 最初のマップA | [BK2](archive/RS1_BizHawk_first_map_A_7536F.bk2) |
+| 7,537F | +299F | 会話待機サイクル | [BK2](archive/RS1_BizHawk_meeting_wait_cycle_7537F.bk2) |
+| 7,554F | +316F | オープニングマップ | [BK2](archive/RS1_BizHawk_opening_map_7554F.bk2) |
+| 7,599F | +361F | 最初の会話スクロール | [BK2](archive/RS1_BizHawk_first_meeting_scroll_7599F.bk2) |
+| 7,780F | +542F | 会話調整 | [BK2](archive/RS1_BizHawk_meeting_7780F.bk2) |
 
 ## ファイル名の読み方
 
@@ -126,9 +128,11 @@ F数は入力ログの長さ（操作終了の目安）で、エンディング�
 
 `verified` がない旧版も保存しています。名前だけで再生可否を判断せず、通常は上の最新・最良版を選んでください。
 
-## 最新版のファイル確認
+## 今回追加したファイルの確認
 
-- サイズ：2,085 bytes
-- SHA-256：`3fc34f77dc84d1bafa10e1b4cd538625a5aa81364714f89341d5c47bbf63d97d`
+| ファイル | サイズ | SHA-256 |
+| --- | ---: | --- |
+| `RS1_pinino_port_7238F.bk2` | 2,085 bytes | `b47b63ba8b0d9677fd2dcd1b9ee3f0d079789bd7aef027e5fc9342f5ce17fdf5` |
+| `rs1_fastpinino3.bk2` | 2,147 bytes | `9f970da09e4dbc71aa614b9b05bbeb14dd71461ff1ff284bd76716858d3025ee` |
 
-過去のBK2は内容を変更せずに保存しています。前の最新版7,279Fと7,263Fは `archive/` に移しました。以前のroot直下や旧最新版へのリンクをお使いの場合は、このページのリンクに更新してください。
+[旧7,262F版](latest/RS1_BizHawk_front_trim_7262F_verified.bk2) は、解説ページからのリンクを維持するため、内容・配置とも変更していません。
