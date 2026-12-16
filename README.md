@@ -9,9 +9,15 @@ BizHawk用の入力ファイル（`.bk2`）と、その短縮履歴です。
 **[最終入力が最も早い7,238F版をダウンロード](https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/latest/RS1_pinino_port_7238F.bk2)**
 
 - `RS1_pinino_port_7238F.bk2`：前の7,262F版から **24F短縮**。
-- [7,344F版（fastpinino3）をダウンロード](https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/archive/rs1_fastpinino3.bk2)：最終入力は7,238F版より106F遅い一方、スタッフロールが早い比較用の別ルートです。
+- [7,344F版（fastpinino3）をダウンロード](https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/archive/rs1_fastpinino3.bk2)：最終入力は7,238F版より106F遅い一方、スタッフロールのスクロールが速い比較用の別ルートです。
 - 版の順位は最終入力のフレームで比較します。スタッフロールや映像の終了時刻とは別の指標です。
 - 2本の入力ログの長さ、最終入力の位置、BizHawkのヘッダーを確認しています。以下のエミュレーター検証記録は、各見出しに記載した過去版に対するものです。
+
+### 7,238F版はどんなTAS？
+
+ホーク編を主人公名「ピニノ」で始め、船でウェイプの港へ向かいます。港のイベントを経て、レイディバグを使って通常の終盤を経ずにエンディングへ進むルートです。
+
+最終入力は電源投入から **7,238F**。そこから先は操作せず、海辺のエンディング演出とスタッフロールに進みます。7,344F版は入力が106F長い代わりにスタッフロールのスクロールが速く、映像で見ると先に終わります。
 
 ### 7,273F版・7,263F版・7,262F版の経緯
 
@@ -98,7 +104,7 @@ F数は入力ログの長さ（操作終了の目安）で、エンディング�
 | 7,290F | +52F | バグ発火後のA押下時刻の探索（Claude作成） | [BK2](archive/RS1_BizHawk_tail_search_7290F_verified.bk2) |
 | 7,325F | +87F | リセット49F＋移動・待機の接続調整 | [BK2](archive/RS1_BizHawk_reset49_connected_7325F_verified.bk2) |
 | 7,337F | +99F | 町内移動の左分岐調整 | [BK2](archive/RS1_BizHawk_town_split_left_7337F_verified.bk2) |
-| 7,344F | +106F | fastpinino3：スタッフロールが早い比較版 | [BK2](archive/rs1_fastpinino3.bk2) |
+| 7,344F | +106F | fastpinino3：スタッフロールのスクロールが速い比較版 | [BK2](archive/rs1_fastpinino3.bk2) |
 | 7,371F | +133F | 早期退室＋待機短縮 | [BK2](archive/RS1_BizHawk_early_room_exit_waittrim_7371F_verified.bk2) |
 | 7,381F | +143F | 早期退室＋船 | [BK2](archive/RS1_BizHawk_early_room_exit_boat_7381F_verified.bk2) |
 | 7,388F | +150F | 早期退出＋待機短縮 | [BK2](archive/RS1_BizHawk_early_exit_waittrim_7388F_verified.bk2) |
