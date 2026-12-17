@@ -532,7 +532,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
         <tr><td>7,344F版（fastpinino3）</td><td>8文字</td><td class="mono">A0 8C FB 91 ED <b class="hot">7C D1 D4</b></td></tr>
       </tbody>
     </table></div>
-    <figcaption>文字コードは、ひらがなとカタカナが五十音順に並んでいます（「あ」が 8A、「ア」が BC、「ナ」が D0）。「ニ」が D1、「ノ」が D4 です。「ピ」の 7C は、濁音・半濁音のカタカナの並びの中にあります。</figcaption>
+    <figcaption>文字コードは、ひらがなが 8A〜、カタカナが BC〜E9 に五十音順で並びます（「あ」が 8A、「ア」が BC、「ナ」が D0、「ニ」が D1、「ノ」が D4）。数字の0〜9は 80〜89 です。濁音のカタカナは別の並びにあり、ガ＝62〜ゴ＝66、ザ＝67〜ゾ＝6B、ダ＝6C、バ＝71 です。「ピ」の 7C も、濁音・半濁音のカタカナの並びの中にあります。記号は ！＝F8、？＝F9、／＝FA、：＝FB です。4C より小さいコードは、名前に入れても何も表示されません。名前に入れたバイトを、画面に表示させて確かめました。</figcaption>
   </figure>
 
   <h3>発火から <code>40 FF</code> まで</h3>
@@ -924,6 +924,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
   </table></div>
   <p class="small muted">命令は 0〜C の13個です（<span class="mono">$00:DDCF</span> の表）。0・1・Aと、1から引く計算の表は、細かいところまでは読めていません。通常のプレイで3番が呼ぶプログラムは、見た範囲では音の処理（<span class="mono">$04:8004</span>）とフィールド側の処理（<span class="mono">$01:8005</span>）の2つでした。5章のスクリプト0x194は、処理スクリプトの0B番を呼んで音の処理を動かしています。</p>
 
+  <p><b>表の外の番号と、名前。</b>一覧表に載っている処理スクリプトは 00〜27 番です。28番以上は表の外で、表の続きにあるバイトを番地として読みます。256個の番号の行き先は、ROMが131個、ワークRAMが93個、そのほかが32個です。ワークRAMを指す93個のうち6個は、名前の写しの中から読み始めます。<code>1E 0D</code> と <code>1E BF</code> は $0000（名前の1文字目）、<code>1E BA</code> と <code>1E DC</code> は $0001、<code>1E 6F</code> は $0003、<code>1E B9</code> と <code>1E DB</code> は $0007 です。これらの番号では、主人公の名前が処理スクリプトの命令として読まれます（11章）。</p>
   <h3>暴走の原因は、範囲を確かめずに表を引くこと</h3>
   <p>ゲームは「番号で表を引き、書かれた番地へ進む」処理を何段も重ねていて、どの段にも番号の範囲の確認がありません。読む場所がずれて、でたらめな番号が入ると暴走します。集めた暴走は、次の型のどれかでした。</p>
   <div class="scroll"><table>
@@ -1061,6 +1062,27 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <li>99番と9A番の暴走の実行位置は、どちらも名前の写し（$0000〜）のすぐ近くです。そこへ至る道筋は、まだ追っていません。7,238F版のように名前を変えると行き先が変わるかどうかも、試していません。</li>
     <li><b>7,439Fが最も早いかどうかは、まだ分かっていません。</b>スクリプト0x000は $1A:8000 から始まるので、ジャンプで読む場所をここへ移せば、タイマーは 0x1A80 まで一気に下がります。一方で、上位バイトが80を下回ったあとに1バイトでも読むと、補正した値（バンク＋1、上位＋80）がメモに書き戻され、タイマーは逆に上がります（7,238F版では7,344Fに 0x1A3B から 0x1BBA へ）。バンク$19まで下がるには、0x1A80 を下回ってから $19:B6xx を読むまで、何も読まずに待ち続ける必要があります。</li>
   </ul>
+  <h3>名前を変えて、<code>1E 〇〇</code> を256通り試す</h3>
+  <p>処理スクリプトの番号によっては、CPUがワークRAMの先頭 $0000、つまり名前の場所を実行します（BRK命令で来る場合と、処理スクリプトの命令1Aで来る場合があります）。そこで、名前の中身しだいでエンディングに入れるかを、256通りの番号すべてで調べました。</p>
+  <p class="small"><b>方法</b>：7,262F版の前半のあと、発火の瞬間（7,178F）に12枚目のメモが <code>1E 0B</code> を実行します。そのとき、処理スクリプトの表を引く直前にCPUのXレジスタを書き換え、番号を00〜FFに差し替えました。名前は $0000〜 と $1640〜 を書き換えて入れ、画面に表示させて字形を確かめています。各番号を最大1,200フレーム進め、エンディングの処理（$03:800F・$03:800C・$03:8D63）に入るかを記録しました。</p>
+  <div class="scroll"><table>
+    <thead><tr><th>名前</th><th>バイト（CPUにとっての意味）</th><th>エンディング</th><th>$0000 を実行</th></tr></thead>
+    <tbody>
+      <tr><td>1文字</td><td class="mono">8B（PHB → BRK）</td><td class="n">0</td><td class="n">79</td></tr>
+      <tr><td>ピニノ</td><td class="mono">7C D1 D4（JMP ($D4D1,X)）</td><td class="n">0</td><td class="n">95</td></tr>
+      <tr><td>どばえは</td><td class="mono">5C 5D 8D A3（JML $A3:8D5D）</td><td class="n">98</td><td class="n">99</td></tr>
+      <tr><td>ぬう：くォダトハ</td><td class="mono">A0 8C FB 91 ED 6C CF D5（LDY・STA のあと JMP ($D5CF)）</td><td class="n">80</td><td class="n">81</td></tr>
+      <tr><td>／モレゴどばえは</td><td class="mono">FA DE E5 66 ＋ どばえは</td><td class="n">99</td><td class="n">100</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="plain small">
+    <li><b>「ピニノ」はXに頼る</b>：飛び先が当たるのは、Xが FE のときだけです。7,238F版の <code>40 FF</code> はこの条件に合いますが、この実験では $0000 に来たときのXが 0038・AF62 などで、どれもエンディングに入りませんでした。</li>
+    <li><b>Xに頼らない名前</b>：「どばえは」は <code>JML</code> で $A3:8D5D へ直接飛びます。このROMは1MBなので、バンク$A3はバンク$03と同じ中身（ミラー）で、$03:8D5D は <code>40 70</code> の行き先 $03:8D63 の直前にあたります。「ぬう：くォダトハ」の <code>JMP ($D5CF)</code> は、「ピニノ」と同じ $A320 を、Xを使わずに読みます。</li>
+    <li><b>外れた番号</b>：どの名前でも <code>1E 91</code> だけは、$0000 に来たあと暴走しました。処理スクリプトが名前そのものを読む番号（0D・BF・6F など、10章）は、名前によって当たり外れが変わりました。</li>
+    <li>エンディングに入ったもののうち5つ（どばえはの <code>1E 82</code>・<code>30</code>・<code>0D</code>・<code>6F</code>・<code>BA</code>）は、スタッフロールまで流れることを画面で確かめました。</li>
+    <li>番号ごとの結果は、<a href="1e-256-names.csv">1e-256-names.csv</a> にあります。</li>
+  </ul>
+  <p class="small muted">この実験はレジスタを書き換えたもので、実際の押し方でこれらの番号を読ませられるかは、まだ分かっていません。</p>
   <div class="row">
     <div><h3>できないこと（今回調べた仕組みの範囲で）</h3><ul class="plain small">
       <li>読む場所を自由に指定すること。今回調べた経路で結果を変えられたのは「何フレーム目に押すか」と「Xを使うか」だけでした。</li>
@@ -1073,6 +1095,9 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
       <li>方法②のうち、処理スクリプトからエンディングの処理を呼ぶ形（②-a）が実際にできるかどうか。</li>
       <li>2文字の名前で、7,238F版と同じことができるかどうか。できれば、名前を入れる手間が減った分だけ早くなります。1文字の名前は、256通りすべてでできませんでした（7章）。</li>
       <li>名前を書き写す先（$0000）と、BRKの飛び先（$0000）が同じ場所なのは、偶然かどうか。</li>
+      <li>名前「どばえは」などで当たる <code>1E 〇〇</code> を、ボタン操作だけで、ずれた読み場所から読ませる経路があるか。あれば、どのくらいの割合で届くか（RTAで安定するかの目安）。</li>
+      <li>起動時のRAMの初期値が違うとき（実機など）、$0000 に来るまでの道筋が変わるか。</li>
+      <li><code>1E 91</code> が、名前の先頭から実行されない理由。</li>
       <li>13枚目より先のメモの置き場所が、何のデータと重なっているか。1〜6枚目のメモを上書きする命令があるかどうか。</li>
       <li>本物のスーパーファミコンでの再現。すべてエミュレーター（BizHawk 2.11.1、BSNESv115+）上の結果です。</li>
     </ul></div>
@@ -1230,6 +1255,7 @@ footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);paddin
     <li><a href="https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/latest/RS1_pinino_port_7238F.bk2">7,238F版の入力ファイル（.bk2）</a>　最新版。主人公の名前は「ピニノ」。BizHawk 2.11.1 で再生できます。</li>
     <li><a href="https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/archive/rs1_fastpinino3.bk2">7,344F版の入力ファイル（fastpinino3.bk2）</a>　名前が8文字で、スタッフロールが速く流れる比較用の版。</li>
     <li><a href="https://raw.githubusercontent.com/Ooooiwocha/rmsg1-tas-inputfiles/main/latest/RS1_BizHawk_front_trim_7262F_verified.bk2">7,262F版の入力ファイル（.bk2）</a>　方法①の版。8章と10・11章の実験の多くは、この版の前半で行っています。</li>
+    <li><a href="1e-256-names.csv">1e-256-names.csv</a>　発火の瞬間の <code>1E</code> の番号を256通りに差し替え、5つの名前で試した結果（11章）。</li>
     <li><a href="1e99-7439f.bk2">1e99-7439f.bk2</a>・<a href="1e9a-7439f.bk2">1e9a-7439f.bk2</a>・<a href="1e9b-7439f.bk2">1e9b-7439f.bk2</a>　7,262F版の前半のあと、7,439Fに <code>1E 99</code>・<code>1E 9A</code>・<code>1E 9B</code> を読ませる検証用ムービー（11章）。</li>
     <li><a href="square-demo.bk2">白い正方形のデモ（square-demo.bk2）</a>　任意コード実行の最小例。セーブ用メモリの命令を <span class="mono">$FF:289D</span> で実行する検証用ムービー。BizHawk 2.11.1、BSNESv115+。<a href="#column-square">コラム</a>を参照。</li>
     <li><a href="https://github.com/Ooooiwocha/rmsg1-tas-inputfiles/blob/main/docs/lady-bug/commands.md">イベントスクリプトの命令一覧（実測）</a>　命令60種類と副命令の引数の数・所要フレーム、エンディングに入る場所。</li>
